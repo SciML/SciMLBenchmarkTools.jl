@@ -1,7 +1,7 @@
 name = "SciMLBenchmarkTools"
 uuid = "b3e5b1b7-25c3-43e1-aa53-a808f58c84c6"
 authors = ["Chris Rackauckas <accounts@chrisrackauckas.com>"]
-version = "0.1.0"
+version = "1.0.0"
 
 [deps]
 CommonSolve = "38540f10-b2f7-11e9-35d8-d573e4eb0ff2"

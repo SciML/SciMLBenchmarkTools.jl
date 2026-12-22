@@ -1,0 +1,4 @@
+build/
+Manifest.toml
+src/assets/Manifest.toml
+src/assets/Project.toml
