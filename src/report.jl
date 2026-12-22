@@ -112,8 +112,13 @@ function _collect_lane_failures!(failures::Vector{BenchmarkFailure}, lane::LaneS
 end
 
 function _build_lane_appxsol(prob, ref)
+    if prob isa SciMLBase.AbstractNonlinearProblem ||
+            (prob isa AbstractArray && !isempty(prob) && all(p -> p isa SciMLBase.AbstractNonlinearProblem, prob))
+        return _normalize_nonlinear_appxsol(prob, ref)
+    end
     if prob isa AbstractArray
-        if ref === nothing || ref isa SciMLBase.AbstractTimeseriesSolution || !(ref isa AbstractArray)
+        if ref === nothing || ref isa SciMLBase.AbstractTimeseriesSolution ||
+                ref isa SciMLBase.AbstractNonlinearSolution || !(ref isa AbstractArray)
             return [ref for _ in eachindex(prob)]
         end
         length(ref) == length(prob) || throw(

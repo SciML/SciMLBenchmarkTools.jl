@@ -16,15 +16,17 @@ _preset_algorithm_tags(alg) = Symbol[]
 
 const _FAMILY_TAGS = Set(
     [
-        :adams, :amf, :augmented_lagrangian, :bdf, :cholesky, :conjugate_gradient,
-        :direct_search, :distributed, :esdirk, :evolutionary, :exponential, :explicit_rk,
-        :extrapolation, :firk, :first_order_optimization, :global_search, :gpu_offload,
-        :imex, :implicit_rk, :interior_point, :krylov, :least_norm, :least_squares,
-        :linear, :low_storage_rk, :lu, :metaheuristic, :multirate, :multistep, :newton,
-        :partitioned, :polyalgorithm, :qr, :quasi_newton, :random_search, :rk, :rkn,
-        :rosenbrock, :sdc, :sdirk, :simplex, :sparse_cholesky, :sparse_lu, :sparse_qr,
-        :sqp, :ssprk, :stabilized, :stabilized_rk, :stochastic_approximation, :svd,
-        :swarm, :symmetric, :symplectic, :taylor, :trust_region,
+        :adams, :amf, :augmented_lagrangian, :bdf, :bounded_nonlinear, :bracketing, :cholesky,
+        :conjugate_gradient, :direct_search, :distributed, :esdirk, :evolutionary,
+        :exponential, :explicit_rk, :extrapolation, :firk, :first_order_optimization,
+        :fixed_point, :global_search, :gpu_offload, :higher_order, :imex, :implicit_rk,
+        :interior_point, :krylov, :least_norm, :least_squares, :linear, :low_storage_rk,
+        :lu, :metaheuristic, :multirate, :multistep, :newton, :partitioned,
+        :polyalgorithm, :pseudo_transient, :qr, :quasi_newton, :random_search, :rk,
+        :rkn, :rosenbrock, :sdc, :sdirk, :secant, :simplex, :sparse_cholesky,
+        :sparse_lu, :sparse_qr, :spectral, :sqp, :ssprk, :stabilized, :stabilized_rk,
+        :stochastic_approximation, :svd, :swarm, :symmetric, :symplectic, :taylor,
+        :trust_region,
     ]
 )
 const _TRAIT_TAGS = Set(
@@ -36,27 +38,31 @@ const _TRAIT_TAGS = Set(
 const _ROLE_TAGS = Set([:recommended, :reference])
 const _PROVIDER_TAGS = Set(
     [
-        :blackboxoptim, :cmaes, :cuda, :external, :gcmaes, :hypre, :ipopt, :lbfgsb,
-        :linearsolve, :madnlp, :manopt, :metaheuristics, :metal, :multistartoptimization,
-        :mumps, :nlopt, :nomad, :optim, :optimisers, :pardiso, :paru, :petsc, :prima,
-        :quaddirect, :scipy, :sparspak, :superlu_dist,
+        :blackboxoptim, :bracketingnonlinearsolve, :cmaes, :cuda, :external,
+        :fastlevenbergmarquardt, :fixedpoint_acceleration, :gcmaes, :hypre, :ipopt,
+        :lbfgsb, :leastsquaresoptim, :linearsolve, :madnlp, :manopt, :metaheuristics,
+        :metal, :minpack, :multistartoptimization, :mumps, :nlopt, :nlsolve, :nomad,
+        :nonlinearsolve, :optim, :optimisers, :pardiso, :paru, :petsc, :prima,
+        :quaddirect, :scipy, :siamfanlequations, :simplenonlinearsolve, :sparspak,
+        :speedmapping, :superlu_dist,
     ]
 )
 const _VARIANT_TAGS = Set(
     [
-        :apple_accelerate, :blis, :bounded, :cache_reuse, :constrained, :dae_residual,
-        :dense, :dense_output, :direct, :dynamic, :endpoint, :extrapolation_tuning,
-        :factorize, :gpu, :iterative, :mass_matrix, :matrix_free, :mixed_precision,
-        :mkl, :mpi, :objective, :objective_gap, :offload, :pure_julia, :rectangular,
-        :recursive_factorization, :resolve, :simd, :sparse, :spd, :static, :threaded,
-        :timeseries, :tuning, :unconstrained,
+        :apple_accelerate, :blis, :bounded, :bounds, :cache_reuse, :constrained,
+        :dae_residual, :dense, :dense_output, :direct, :dynamic, :endpoint,
+        :extrapolation_tuning, :factorize, :gpu, :iterative, :mass_matrix,
+        :matrix_free, :mixed_precision, :mkl, :mpi, :objective, :objective_gap,
+        :offload, :pure_julia, :rectangular, :recursive_factorization, :resolve, :simd,
+        :sparse, :sparse_jac, :spd, :static, :threaded, :timeseries, :tuning,
+        :unconstrained,
     ]
 )
 const _DOMAIN_TAGS = Set(
     [
-        :bv, :dae, :dde, :global_optimization, :linear, :linear_solver,
-        :local_optimization, :nlls, :nonstiff, :nonlinear, :ode, :optimization, :pde,
-        :rode, :sde, :stiff,
+        :bv, :dae, :dde, :global_optimization, :interval_nonlinear, :linear,
+        :linear_solver, :local_optimization, :nlls, :nonstiff, :nonlinear, :ode,
+        :optimization, :pde, :rode, :sde, :stiff,
     ]
 )
 
@@ -194,9 +200,12 @@ Use `appxsol` as a numerical reference when the problem has no analytic solution
 `tags` attaches metadata symbols used by [`filter_by_tags`](@ref) and the plot recipe.
 They are merged with [`auto_tags(alg)`](@ref) unless `auto_tags = false`.
 `error_estimates` requests multiple error metrics from one solve (for example
-`[:final, :l2, :L2]`), deriving default `timeseries_errors` and `dense_errors` flags when
-not explicitly provided. `timeout` gives a per-tolerance wall-clock budget in seconds; see
-[`WorkPrecisionSet`](@ref). Additional keyword arguments are forwarded to `solve`.
+`[:final, :l2, :L2]` for differential equations, or `[:l2, :l∞]` for nonlinear problems),
+deriving default `timeseries_errors` and `dense_errors` flags when not explicitly provided.
+For nonlinear problems (`NonlinearProblem`, `NonlinearLeastSquaresProblem`,
+`IntervalNonlinearProblem`), supported norms are `:l2`, `:l∞`, and `:linf` (default `:l2`).
+`timeout` gives a per-tolerance wall-clock budget in seconds; see [`WorkPrecisionSet`](@ref).
+Additional keyword arguments are forwarded to `solve`.
 """
 mutable struct WorkPrecision
     prob::Any
@@ -237,9 +246,11 @@ is used by [`filter_by_tags`](@ref), [`best_of_families`](@ref), [`autoplot`](@r
 and the plot recipe to build family and cross-family comparisons.
 
 `error_estimates` requests several error metrics from a single run (for example
-`[:final, :l2, :L2]`), so plots for each metric can be drawn without re-solving; the
-computed metrics are reported by [`available_errors`](@ref). `error_estimate` remains
-the metric the plot recipe defaults to.
+`[:final, :l2, :L2]` for differential equations, or `[:l2, :l∞]` for nonlinear problems),
+so plots for each metric can be drawn without re-solving; the computed metrics are reported
+by [`available_errors`](@ref). For nonlinear problems, `error_estimate` defaults to `:l2`
+and supported norms are `:l2`, `:l∞`, and `:linf`. `error_estimate` remains the metric the
+plot recipe defaults to.
 
 `timeout` is a per-tolerance wall-clock budget in seconds. A solve is never
 interrupted, but once one exceeds the budget its repeated timing runs are skipped and
@@ -271,26 +282,194 @@ end
     available_errors(wp_set::WorkPrecisionSet) -> Vector{Symbol}
 
 Return the error estimates computed for `wp_set`, i.e. the `error_estimates` requested
-from [`WorkPrecisionSet`](@ref) or, when none were, the single `error_estimate`. Each
-one is a valid `x` for the plot recipe.
+from [`WorkPrecisionSet`](@ref) or, when none were, the single `error_estimate`. For
+nonlinear problems, supported norms are `:l2`, `:l∞`, and `:linf`. Each one is a valid
+`x` for the plot recipe.
 """
 available_errors(wp_set::WorkPrecisionSet) = wp_set.active_error_estimates
 
 _needs_timeseries(error_estimates) = any(e -> e ∈ TIMESERIES_ERRORS, error_estimates)
 
 
-function _build_lane_appxsol_for_wp(prob, ref)
+const _NonlinearWPProb = Union{
+    SciMLBase.AbstractNonlinearProblem,
+    AbstractVector{<:SciMLBase.AbstractNonlinearProblem},
+}
+
+_is_valid_nonlinear_norm(e::Symbol) = e === :l2 || e === :l∞ || e === :linf
+
+function _is_single_nonlinear_ref(prob, ref)
+    ref === nothing && return true
+    (ref isa SciMLBase.AbstractNonlinearSolution || ref isa SciMLBase.AbstractTimeseriesSolution) && return true
+    ref isa Number && return true
+    if ref isa AbstractArray && eltype(ref) <: Number
+        if prob isa AbstractArray && !isempty(prob) &&
+                all(p -> p isa SciMLBase.AbstractIntervalNonlinearProblem, prob)
+            return false
+        end
+        return true
+    end
+    return false
+end
+
+function _normalize_nonlinear_appxsol(prob, ref)
+    if prob isa AbstractArray
+        if _is_single_nonlinear_ref(prob, ref)
+            return [ref for _ in eachindex(prob)]
+        end
+        ref isa AbstractArray || throw(
+            ArgumentError(
+                lazy"Expected `reference` to be a single solution/state or an array matching problem vector length ($(length(prob)))."
+            )
+        )
+        length(ref) == length(prob) || throw(
+            ArgumentError(
+                lazy"Expected `reference` vector length ($(length(ref))) to match problem vector length ($(length(prob)))."
+            )
+        )
+        return ref
+    end
+    _is_single_nonlinear_ref(prob, ref) || throw(
+        ArgumentError(
+            lazy"Expected a single nonlinear reference solution or numeric state for a single problem, got $(typeof(ref))."
+        )
+    )
     return ref
 end
 
-_default_wp_error_estimate(prob) =
-    (isdefined(SciMLBase, :LinearProblem) && prob isa SciMLBase.LinearProblem) ? :relres : :final
+function _default_wp_error_estimate(prob)
+    if isdefined(SciMLBase, :LinearProblem) && prob isa SciMLBase.LinearProblem
+        return :relres
+    elseif prob isa _NonlinearWPProb
+        return :l2
+    else
+        return :final
+    end
+end
+
+function _check_nonlinear_ref_shape(sol_u, ref)
+    ref === nothing && return nothing
+    ref_u = ref isa SciMLBase.AbstractNonlinearSolution ? ref.u : ref
+    if (sol_u isa AbstractArray) != (ref_u isa AbstractArray) ||
+            (sol_u isa AbstractArray && size(sol_u) != size(ref_u))
+        throw(
+            ArgumentError(
+                lazy"Nonlinear reference shape ($(size(ref_u))) does not match solution shape ($(size(sol_u)))."
+            )
+        )
+    end
+    return nothing
+end
+
+function _nonlinear_requested_errors(error_estimate::Symbol, error_estimates)
+    requested = Symbol[]
+    if error_estimates !== nothing
+        for e in error_estimates
+            es = Symbol(e)
+            es in requested || push!(requested, es)
+        end
+    end
+    error_estimate in requested || push!(requested, error_estimate)
+    for e in requested
+        _is_valid_nonlinear_norm(e) || error(lazy"Unsupported norm used: $(e).")
+    end
+    return requested
+end
+
+function _compute_nonlinear_errors(err, requested_errors::Vector{Symbol})
+    d = Dict{Symbol, Float64}()
+    for e in requested_errors
+        if e === :l2
+            d[e] = Float64(norm(err, 2))
+        elseif e === :l∞ || e === :linf
+            d[e] = Float64(norm(err, Inf))
+        else
+            error(lazy"Unsupported norm used: $(e).")
+        end
+    end
+    return d
+end
+
+# Work precision information for nonlinear problems (including NLLS and interval rootfinding).
+function WorkPrecision(
+        prob::_NonlinearWPProb, alg, abstols, reltols, dts = nothing; name = nothing,
+        appxsol = nothing, error_estimate = :l2, error_estimates = nothing, numruns = 20,
+        seconds = 2, timeout = nothing, timeseries_errors = nothing, dense_errors = nothing,
+        tags::Vector{Symbol} = Symbol[], auto_tags::Bool = true, kwargs...
+    )
+    requested_errors = _nonlinear_requested_errors(error_estimate, error_estimates)
+    norm_appxsol = _normalize_nonlinear_appxsol(prob, appxsol)
+    N = length(abstols)
+    errors = Vector{Dict{Symbol, Float64}}(undef, N)
+    times = Vector{Float64}(undef, N)
+    stats = Vector{Any}(undef, N)
+    if name === nothing
+        name = "WP-Alg"
+    end
+
+    if haskey(kwargs, :prob_choice)
+        pc = kwargs[:prob_choice]
+        _prob = prob[pc]
+        cur_appxsol = norm_appxsol[pc]
+    elseif prob isa AbstractArray
+        _prob = prob[1]
+        cur_appxsol = norm_appxsol[1]
+    else
+        _prob = prob
+        cur_appxsol = norm_appxsol
+    end
+
+    let _prob = _prob, cur_appxsol = cur_appxsol
+        for i in 1:N
+            t_start = time()
+            sol = solve(_prob, alg; kwargs..., abstol = abstols[i], reltol = reltols[i])
+
+            stats[i] = sol.stats
+
+            if _timed_out(timeout, time() - t_start, name, abstols[i]) ||
+                    !SciMLBase.successful_retcode(sol)
+                errors[i] = Dict{Symbol, Float64}(e => NaN for e in requested_errors)
+                times[i] = NaN
+                continue
+            end
+
+            _check_nonlinear_ref_shape(sol.u, cur_appxsol)
+            err = cur_appxsol === nothing ? sol.resid : (sol .- cur_appxsol)
+            errors[i] = _compute_nonlinear_errors(err, requested_errors)
+
+            benchmark_f = let _prob = _prob, alg = alg, abstols = abstols,
+                    reltols = reltols, kwargs = kwargs
+                () -> @elapsed solve(
+                    _prob, alg;
+                    abstol = abstols[i],
+                    reltol = reltols[i],
+                    kwargs...
+                )
+            end
+            benchmark_f() # pre-compile
+
+            b_t = benchmark_f()
+            if b_t > seconds
+                times[i] = b_t
+            else
+                times[i] = mapreduce(_ -> benchmark_f(), min, 2:numruns; init = b_t)
+            end
+        end
+    end
+
+    return WorkPrecision(
+        prob, abstols, reltols, _dicts_to_structarray(errors),
+        times, dts, stats, name, error_estimate, N,
+        _combined_tags(alg, tags, auto_tags)
+    )
+end
 
 function WorkPrecisionSet(
         prob,
         abstols, reltols, setups;
         print_names = false, names = nothing, appxsol = nothing,
-        error_estimate = _default_wp_error_estimate(prob), error_estimates = nothing,
+        error_estimate = _default_wp_error_estimate(prob),
+        error_estimates = nothing,
         test_dt = nothing, timeout = nothing, kwargs...
     )
     N = length(setups)
@@ -299,7 +478,11 @@ function WorkPrecisionSet(
     if names === nothing
         names = [_setup_name(setup) for setup in setups]
     end
-    active = error_estimates === nothing ? Symbol[error_estimate] : collect(error_estimates)
+    active = if prob isa _NonlinearWPProb
+        _nonlinear_requested_errors(error_estimate, error_estimates)
+    else
+        error_estimates === nothing ? Symbol[error_estimate] : collect(error_estimates)
+    end
     for i in 1:N
         print_names && println(names[i])
         _abstols = get(setups[i], :abstols, abstols)

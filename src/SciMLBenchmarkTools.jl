@@ -32,6 +32,7 @@ include("catalog.jl")
 include("profiles.jl")
 include("linear_profiles.jl")
 include("optimization_profiles.jl")
+include("nonlinear_profiles.jl")
 include("report.jl")
 include("persistence.jl")
 include("analysis.jl")
@@ -45,6 +46,7 @@ export AlgorithmSpec, AlgorithmCatalog, CandidateDisposition,
     default_catalog, catalog_specs, register_catalog_provider!,
     unregister_catalog_provider!
 export AbstractBenchmarkProfile, DenseLinearSolve, SparseLinearSolve,
+    NonlinearRootfind, NonlinearLeastSquares, IntervalNonlinear,
     BenchmarkContext, benchmark_context,
     LaneSpec, PlotSpec, PlotPlan, BenchmarkPlan, benchmark_plan
 export LocalOptimization, GlobalOptimization

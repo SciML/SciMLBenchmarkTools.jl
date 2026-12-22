@@ -43,6 +43,18 @@ function _detect_providers(env::Module)
     (isdefined(env, :OptimizationOptimisers) || isdefined(env, :Optimisers)) && push!(providers, :optimisers)
     isdefined(env, :OptimizationPRIMA) && push!(providers, :prima)
     isdefined(env, :OptimizationCMAEvolutionStrategy) && push!(providers, :cmaes)
+    (
+        isdefined(env, :NonlinearSolve) || isdefined(env, :NonlinearSolveFirstOrder) ||
+            isdefined(env, :NewtonRaphson) || isdefined(env, :TrustRegion)
+    ) && push!(providers, :nonlinearsolve)
+    (
+        isdefined(env, :SimpleNonlinearSolve) || isdefined(env, :SimpleNewtonRaphson) ||
+            isdefined(env, :SimpleTrustRegion)
+    ) && push!(providers, :simplenonlinearsolve)
+    (
+        isdefined(env, :BracketingNonlinearSolve) || isdefined(env, :Brent) ||
+            isdefined(env, :Bisection)
+    ) && push!(providers, :bracketingnonlinearsolve)
     return providers
 end
 
@@ -62,9 +74,15 @@ function benchmark_context(
         accuracy_regime::Symbol = (hasproperty(profile, :accuracies) && !isempty(profile.accuracies)) ? first(profile.accuracies) : :standard,
     )
     f = hasproperty(prob, :f) ? prob.f : nothing
-    state_dim = hasproperty(prob, :u0) && prob.u0 !== nothing ? length(prob.u0) : 0
+    state_dim = if hasproperty(prob, :u0) && prob.u0 !== nothing
+        length(prob.u0)
+    elseif prob isa SciMLBase.AbstractIntervalNonlinearProblem
+        1
+    else
+        0
+    end
     iip = f !== nothing ? SciMLBase.isinplace(prob) : false
-    analytic = f !== nothing ? SciMLBase.has_analytic(f) : false
+    analytic = f !== nothing && hasproperty(f, :analytic) && SciMLBase.has_analytic(f)
     has_jac = f !== nothing && hasproperty(f, :jac) && f.jac !== nothing
     has_cb = hasproperty(prob, :kwargs) && haskey(prob.kwargs, :callback)
     jac_struct = if f !== nothing && hasproperty(f, :jac_prototype) && f.jac_prototype !== nothing
@@ -246,13 +264,17 @@ const _LANE_LABELS = Dict{Symbol, String}(
 
 const _FAMILY_LABELS = Dict{Symbol, String}(
     :augmented_lagrangian => "Augmented Lagrangian",
+    :bounded_nonlinear => "Bounded Nonlinear",
+    :bracketing => "Bracketing",
     :cholesky => "Cholesky",
     :conjugate_gradient => "Conjugate Gradient",
     :direct_search => "Direct Search",
     :evolutionary => "Evolutionary",
     :first_order_optimization => "First-Order Optimization",
+    :fixed_point => "Fixed Point",
     :global_search => "Global Search",
     :gpu_offload => "GPU Offload",
+    :higher_order => "Higher Order",
     :interior_point => "Interior Point",
     :krylov => "Krylov",
     :least_norm => "Least Norm",
@@ -261,13 +283,16 @@ const _FAMILY_LABELS = Dict{Symbol, String}(
     :metaheuristic => "Metaheuristic",
     :newton => "Newton",
     :polyalgorithm => "Polyalgorithm",
+    :pseudo_transient => "Pseudo-Transient",
     :qr => "QR",
     :quasi_newton => "Quasi-Newton",
     :random_search => "Random Search",
+    :secant => "Secant",
     :simplex => "Simplex",
     :sparse_cholesky => "Sparse Cholesky",
     :sparse_lu => "Sparse LU",
     :sparse_qr => "Sparse QR",
+    :spectral => "Spectral",
     :sqp => "SQP",
     :stochastic_approximation => "Stochastic Approximation",
     :svd => "SVD",
@@ -427,6 +452,14 @@ end
 Expand `profile` and `prob` into a deterministic, inspectable [`BenchmarkPlan`](@ref)
 without executing any solves. Domain packages and profile modules specialize
 `benchmark_plan` for concrete [`AbstractBenchmarkProfile`](@ref) subtypes.
+
+For [`NonlinearRootfind`](@ref), [`NonlinearLeastSquares`](@ref), and
+[`IntervalNonlinear`](@ref) profiles, omitting `reference` measures errors from `sol.resid`,
+while passing `reference` measures errors from the state difference (`sol .- reference`).
+The plan fingerprint encodes this error source per setup so residual-norm and state-error
+reports are rejected by default in [`diff_reports`](@ref). For vector-state problems paired
+with `static_prob`, a numeric state vector is broadcast as one shared reference across both
+variants; pass a nested collection of states or solutions for per-problem references.
 """
 function benchmark_plan(prob, profile::AbstractBenchmarkProfile; kwargs...)
     throw(ArgumentError("No benchmark_plan method implemented for profile type $(typeof(profile))"))

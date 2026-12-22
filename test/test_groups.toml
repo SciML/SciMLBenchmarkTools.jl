@@ -9,3 +9,6 @@ versions = ["1"]
 
 [Optimization]
 versions = ["1"]
+
+[Nonlinear]
+versions = ["1"]

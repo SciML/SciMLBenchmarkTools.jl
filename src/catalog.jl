@@ -218,8 +218,42 @@ function _type_has_autodiff(T)
     return u isa DataType && (:autodiff in fieldnames(u))
 end
 
+const _NATIVE_NONLINEAR_PROVIDERS = Set{Symbol}(
+    (:nonlinearsolve, :simplenonlinearsolve, :bracketingnonlinearsolve)
+)
+
 function _default_provider_for_type(T)
-    return Symbol(lowercase(String(nameof(parentmodule(_unwrap_unionall(T))))))
+    mod_str = String(nameof(parentmodule(_unwrap_unionall(T))))
+    startswith(mod_str, "NonlinearSolve") && return :nonlinearsolve
+    return Symbol(lowercase(mod_str))
+end
+
+function _call_applicable(app, ctx, env)
+    if applicable(app, ctx, env)
+        return app(ctx, env)
+    elseif applicable(app, ctx)
+        return app(ctx)
+    end
+    return app()
+end
+
+function _wrap_applicable(app, mass_matrix::Union{Nothing, Bool}, inplace::Bool)
+    if app === nothing && mass_matrix === true && inplace
+        return nothing
+    end
+    return function (ctx, env)
+        if mass_matrix !== true && ctx.has_mass_matrix
+            reason = mass_matrix === false ?
+                "Algorithm does not support mass matrices" :
+                "Algorithm does not declare mass-matrix support"
+            return (false, reason)
+        end
+        if !inplace && ctx.isinplace && !ctx.has_static_variant
+            return (false, "Algorithm does not support in-place problems")
+        end
+        app === nothing && return true
+        return _call_applicable(app, ctx, env)
+    end
 end
 
 function _wrap_constructor(ctor, T, solve_kwargs::NamedTuple)
@@ -344,6 +378,51 @@ if isdefined(SciMLBase, :OptimizationAlgSpec)
     end
 end
 
+const _NL_FAMILY_ALIASES = Dict{Symbol, Symbol}(
+    :bounded => :bounded_nonlinear,
+)
+
+_translate_nl_families(families) = Tuple(get(_NL_FAMILY_ALIASES, f, f) for f in families)
+
+if isdefined(SciMLBase, :NonlinearAlgSpec)
+    function _spec_from_scimlbase(T, entry::SciMLBase.NonlinearAlgSpec)
+        provider = entry.provider === nothing ? _default_provider_for_type(T) : entry.provider
+        supports_autodiff = entry.autodiff === nothing ? _type_has_autodiff(T) : entry.autodiff
+        solve_kwargs = entry.kwargs isa NamedTuple ? entry.kwargs : NamedTuple(entry.kwargs)
+        extra = merge(
+            entry.extra,
+            (
+                spec_kind = :nonlinear,
+                nlls = entry.nlls,
+                bracketing = entry.bracketing,
+                bounds = entry.bounds,
+                sparse_jac = entry.sparse_jac,
+                krylov = entry.krylov,
+            ),
+        )
+        return AlgorithmSpec(
+            id = entry.id,
+            name = entry.name,
+            factory = _wrap_constructor(entry.constructor, T, solve_kwargs),
+            families = _translate_nl_families(entry.families),
+            provider = provider,
+            domains = entry.domains,
+            coverage = entry.coverage,
+            roles = entry.roles,
+            tags = entry.tags,
+            applicable = _wrap_applicable(entry.applicable, true, entry.inplace),
+            solve_kwargs = solve_kwargs,
+            supports_dense = false,
+            supports_inplace = entry.inplace,
+            supports_static = entry.static,
+            supports_autodiff = supports_autodiff,
+            supports_mass_matrix = false,
+            supports_differential_vars_dense = false,
+            extra = extra,
+        )
+    end
+end
+
 const _COVERAGE_ORDER = Dict{Symbol, Int}(:core => 1, :recommended => 2, :comprehensive => 3)
 
 function _scimlbase_catalog_specs()
@@ -428,7 +507,15 @@ function catalog_specs(
     return filter(catalog.specs) do spec
         (domain === nothing || domain in spec.domains) || return false
         _COVERAGE_ORDER[spec.coverage] <= max_level || return false
-        is_ext = internal_providers === nothing ? (:external in spec.tags) : !(spec.provider in internal_providers)
+        is_ext = if :external in spec.tags
+            true
+        elseif internal_providers !== nothing
+            !(spec.provider in internal_providers)
+        elseif get(spec.extra, :spec_kind, :generic) === :nonlinear
+            !(spec.provider in _NATIVE_NONLINEAR_PROVIDERS)
+        else
+            false
+        end
         external === :none && is_ext && return false
         external === :only && !is_ext && return false
         return true

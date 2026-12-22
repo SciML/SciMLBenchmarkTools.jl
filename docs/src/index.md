@@ -29,6 +29,9 @@ SciMLBenchmarkTools.unregister_catalog_provider!
 SciMLBenchmarkTools.AbstractBenchmarkProfile
 SciMLBenchmarkTools.DenseLinearSolve
 SciMLBenchmarkTools.SparseLinearSolve
+SciMLBenchmarkTools.NonlinearRootfind
+SciMLBenchmarkTools.NonlinearLeastSquares
+SciMLBenchmarkTools.IntervalNonlinear
 SciMLBenchmarkTools.BenchmarkContext
 SciMLBenchmarkTools.benchmark_context
 SciMLBenchmarkTools.LaneSpec
