@@ -16,35 +16,38 @@ _preset_algorithm_tags(alg) = Symbol[]
 
 const _FAMILY_TAGS = Set(
     [
-        :adams, :amf, :augmented_lagrangian, :bdf, :bounded_nonlinear, :bracketing, :cholesky,
-        :conjugate_gradient, :direct_search, :distributed, :esdirk, :evolutionary,
-        :exponential, :explicit_rk, :extrapolation, :firk, :first_order_optimization,
-        :fixed_point, :global_search, :gpu_offload, :higher_order, :imex, :implicit_rk,
-        :interior_point, :krylov, :least_norm, :least_squares, :linear, :low_storage_rk,
-        :lu, :metaheuristic, :multirate, :multistep, :newton, :partitioned,
-        :polyalgorithm, :pseudo_transient, :qr, :quasi_newton, :random_search, :rk,
-        :rkn, :rosenbrock, :sdc, :sdirk, :secant, :simplex, :sparse_cholesky,
-        :sparse_lu, :sparse_qr, :spectral, :sqp, :ssprk, :stabilized, :stabilized_rk,
+        :adams, :amf, :augmented_lagrangian, :bdf, :bounded_nonlinear, :bracketing,
+        :cholesky, :conjugate_gradient, :direct_search, :distributed, :esdirk,
+        :euler_maruyama, :evolutionary, :exponential, :explicit_rk, :extrapolation,
+        :firk, :first_order_optimization, :fixed_point, :global_search, :gpu_offload,
+        :higher_order, :imex, :implicit_rk, :implicit_sde, :interior_point, :krylov,
+        :least_norm, :least_squares, :linear, :low_storage_rk, :lu, :metaheuristic,
+        :milstein, :multirate, :multistep, :newton, :partitioned, :polyalgorithm,
+        :pseudo_transient, :qr, :quasi_newton, :random_search, :rk, :rkn, :rosenbrock,
+        :sdc, :sdirk, :secant, :simplex, :sparse_cholesky, :sparse_lu, :sparse_qr,
+        :spectral, :sqp, :sra, :sri, :srock, :ssprk, :stabilized, :stabilized_rk,
         :stochastic_approximation, :svd, :swarm, :symmetric, :symplectic, :taylor,
-        :trust_region,
+        :trust_region, :weak_srk,
     ]
 )
 const _TRAIT_TAGS = Set(
     [
-        :adaptive, :composite, :derivative_free, :explicit, :fixed_budget, :fixed_step,
-        :global_opt, :implicit, :split, :stochastic, :variable_order,
+        :adaptive, :composite, :derivative_free, :diagonal_only, :explicit,
+        :fixed_budget, :fixed_step, :global_opt, :implicit, :split, :stochastic,
+        :variable_order,
     ]
 )
 const _ROLE_TAGS = Set([:recommended, :reference])
 const _PROVIDER_TAGS = Set(
     [
-        :blackboxoptim, :bracketingnonlinearsolve, :cmaes, :cuda, :external,
-        :fastlevenbergmarquardt, :fixedpoint_acceleration, :gcmaes, :hypre, :ipopt,
-        :lbfgsb, :leastsquaresoptim, :linearsolve, :madnlp, :manopt, :metaheuristics,
-        :metal, :minpack, :multistartoptimization, :mumps, :nlopt, :nlsolve, :nomad,
-        :nonlinearsolve, :optim, :optimisers, :pardiso, :paru, :petsc, :prima,
-        :quaddirect, :scipy, :siamfanlequations, :simplenonlinearsolve, :sparspak,
-        :speedmapping, :superlu_dist,
+        :blackboxoptim, :bracketingnonlinearsolve, :cmaes, :cuda, :daskr, :dassl,
+        :delaydiffeq, :external, :fastlevenbergmarquardt, :fixedpoint_acceleration,
+        :gcmaes, :hypre, :ipopt, :irkgl, :lbfgsb, :leastsquaresoptim, :linearsolve,
+        :lsoda, :madnlp, :manopt, :metaheuristics, :metal, :minpack,
+        :multistartoptimization, :mumps, :nlopt, :nlsolve, :nomad, :nonlinearsolve,
+        :odeinterface, :optim, :optimisers, :ordinarydiffeq, :pardiso, :paru, :petsc,
+        :prima, :quaddirect, :scipy, :siamfanlequations, :simplenonlinearsolve,
+        :sparspak, :speedmapping, :stochasticdiffeq, :sundials, :superlu_dist,
     ]
 )
 const _VARIANT_TAGS = Set(
@@ -54,8 +57,8 @@ const _VARIANT_TAGS = Set(
         :extrapolation_tuning, :factorize, :gpu, :iterative, :mass_matrix,
         :matrix_free, :mixed_precision, :mkl, :mpi, :objective, :objective_gap,
         :offload, :pure_julia, :rectangular, :recursive_factorization, :resolve, :simd,
-        :sparse, :sparse_jac, :spd, :static, :threaded, :timeseries, :tuning,
-        :unconstrained,
+        :sparse, :sparse_jac, :spd, :static, :stratonovich, :threaded, :timeseries,
+        :tuning, :unconstrained, :weak,
     ]
 )
 const _DOMAIN_TAGS = Set(
@@ -289,6 +292,7 @@ nonlinear problems, supported norms are `:l2`, `:l∞`, and `:linf`. Each one is
 available_errors(wp_set::WorkPrecisionSet) = wp_set.active_error_estimates
 
 _needs_timeseries(error_estimates) = any(e -> e ∈ TIMESERIES_ERRORS, error_estimates)
+_needs_dense(error_estimates) = any(e -> e ∈ DENSE_ERRORS, error_estimates)
 
 
 const _NonlinearWPProb = Union{

@@ -423,6 +423,80 @@ if isdefined(SciMLBase, :NonlinearAlgSpec)
     end
 end
 
+const _DIFF_VARS_INCOMPATIBLE_DENSE_MODULES = Set{Symbol}(
+    (
+        :OrdinaryDiffEqFunctionMap,
+        :OrdinaryDiffEqHighOrderRK,
+        :OrdinaryDiffEqLowOrderRK,
+        :OrdinaryDiffEqRKN,
+        :OrdinaryDiffEqSSPRK,
+        :OrdinaryDiffEqTsit5,
+        :OrdinaryDiffEqVerner,
+    )
+)
+
+if isdefined(SciMLBase, :ODEAlgSpec)
+    function _spec_from_scimlbase(T, entry::SciMLBase.ODEAlgSpec)
+        provider = entry.provider === nothing ? _default_provider_for_type(T) : entry.provider
+        supports_autodiff = entry.autodiff === nothing ? _type_has_autodiff(T) : entry.autodiff
+        solve_kwargs = entry.kwargs isa NamedTuple ? entry.kwargs : NamedTuple(entry.kwargs)
+        owner_mod = nameof(parentmodule(_unwrap_unionall(T)))
+        supports_diff_vars_dense = (entry.mass_matrix === true) ||
+            !(owner_mod in _DIFF_VARS_INCOMPATIBLE_DENSE_MODULES)
+        extra = merge(entry.extra, (; spec_kind = :ode))
+        return AlgorithmSpec(
+            id = entry.id,
+            name = entry.name,
+            factory = _wrap_constructor(entry.constructor, T, solve_kwargs),
+            families = entry.families,
+            provider = provider,
+            domains = entry.domains,
+            coverage = entry.coverage,
+            roles = entry.roles,
+            tags = entry.tags,
+            applicable = _wrap_applicable(entry.applicable, entry.mass_matrix, entry.inplace),
+            solve_kwargs = solve_kwargs,
+            supports_dense = entry.dense,
+            supports_inplace = entry.inplace,
+            supports_static = entry.static,
+            supports_autodiff = supports_autodiff,
+            supports_mass_matrix = (entry.mass_matrix === true),
+            supports_differential_vars_dense = supports_diff_vars_dense,
+            extra = extra,
+        )
+    end
+end
+
+if isdefined(SciMLBase, :SDEAlgSpec)
+    function _spec_from_scimlbase(T, entry::SciMLBase.SDEAlgSpec)
+        isempty(entry.noise_types) && return nothing
+        provider = entry.provider === nothing ? _default_provider_for_type(T) : entry.provider
+        supports_autodiff = entry.autodiff === nothing ? _type_has_autodiff(T) : entry.autodiff
+        solve_kwargs = entry.kwargs isa NamedTuple ? entry.kwargs : NamedTuple(entry.kwargs)
+        extra = merge(entry.extra, (; spec_kind = :sde, noise_types = entry.noise_types))
+        return AlgorithmSpec(
+            id = entry.id,
+            name = entry.name,
+            factory = _wrap_constructor(entry.constructor, T, solve_kwargs),
+            families = entry.families,
+            provider = provider,
+            domains = entry.domains,
+            coverage = entry.coverage,
+            roles = entry.roles,
+            tags = entry.tags,
+            applicable = _wrap_applicable(entry.applicable, true, true),
+            solve_kwargs = solve_kwargs,
+            supports_dense = entry.dense,
+            supports_inplace = true,
+            supports_static = entry.static,
+            supports_autodiff = supports_autodiff,
+            supports_mass_matrix = false,
+            supports_differential_vars_dense = true,
+            extra = extra,
+        )
+    end
+end
+
 const _COVERAGE_ORDER = Dict{Symbol, Int}(:core => 1, :recommended => 2, :comprehensive => 3)
 
 function _scimlbase_catalog_specs()

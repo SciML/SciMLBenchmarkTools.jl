@@ -131,6 +131,31 @@ function _build_lane_appxsol(prob, ref)
     return ref
 end
 
+function _execute_lane(
+        plan::BenchmarkPlan,
+        ::AbstractBenchmarkProfile,
+        lane::LaneSpec;
+        verbose = nothing,
+    )
+    appxsol = _build_lane_appxsol(plan.prob, lane.reference)
+    extra_kwargs = Dict{Symbol, Any}(pairs(lane.solve_kwargs))
+    extra_kwargs[:numruns] = plan.budget.numruns
+    extra_kwargs[:maxiters] = plan.budget.maxiters
+    plan.budget.timeout !== nothing && (extra_kwargs[:timeout] = plan.budget.timeout)
+    verbose !== nothing && (extra_kwargs[:verbose] = verbose)
+    appxsol !== nothing && (extra_kwargs[:appxsol] = appxsol)
+
+    return WorkPrecisionSet(
+        plan.prob,
+        lane.abstols,
+        lane.reltols,
+        lane.setups;
+        error_estimates = lane.error_estimates,
+        error_estimate = lane.default_error_estimate,
+        pairs(extra_kwargs)...,
+    )
+end
+
 """
     execute_plan(plan::BenchmarkPlan; verbose = nothing) -> BenchmarkReport
 
@@ -143,23 +168,7 @@ function execute_plan(plan::BenchmarkPlan; verbose = nothing)
     failures = BenchmarkFailure[]
 
     for lane in plan.lanes
-        appxsol = _build_lane_appxsol(plan.prob, lane.reference)
-        extra_kwargs = Dict{Symbol, Any}(pairs(lane.solve_kwargs))
-        extra_kwargs[:numruns] = plan.budget.numruns
-        extra_kwargs[:maxiters] = plan.budget.maxiters
-        plan.budget.timeout !== nothing && (extra_kwargs[:timeout] = plan.budget.timeout)
-        verbose !== nothing && (extra_kwargs[:verbose] = verbose)
-        appxsol !== nothing && (extra_kwargs[:appxsol] = appxsol)
-
-        wp_set = WorkPrecisionSet(
-            plan.prob,
-            lane.abstols,
-            lane.reltols,
-            lane.setups;
-            error_estimates = lane.error_estimates,
-            error_estimate = lane.default_error_estimate,
-            pairs(extra_kwargs)...,
-        )
+        wp_set = _execute_lane(plan, plan.profile, lane; verbose = verbose)
         lane_results[lane.name] = wp_set
         push!(lane_order, lane.name)
         _collect_lane_failures!(failures, lane, wp_set)

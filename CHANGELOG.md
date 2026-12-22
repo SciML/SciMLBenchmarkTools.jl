@@ -28,6 +28,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   with `NonlinearAlgSpec` discovery, multi-norm `WorkPrecision`/`WorkPrecisionSet`, shared
   reference normalization, failed-solve `NaN` handling, and `:bounded` family aliasing to
   `:bounded_nonlinear`.
+- `DiffEqDevTools` interop hooks: `_execute_lane` dispatch hook in `execute_plan`,
+  `SciMLBase.ODEAlgSpec` and `SciMLBase.SDEAlgSpec` catalog discovery, `_needs_dense`,
+  Val-dispatched `_lane_label` / `_family_label`, and ODE/DDE/DAE/SDE tags and provider
+  detectors (zero additional dependencies).
 - Standard SciML CI workflows (`CI`, `Documentation`, `DocPreviewCleanup`, `Downgrade`,
   `FormatCheck`, `RunicSuggestions`, `SpellCheck`, `DependabotAutoMerge`, `TagBot`),
   Dependabot config, Documenter site, `README.md`, and `CHANGELOG.md`.

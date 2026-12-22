@@ -68,3 +68,84 @@ end
 
     @test occursin("without executing any solves", string(@doc SciMLBenchmarkTools.benchmark_plan))
 end
+
+struct HookProfile <: AbstractBenchmarkProfile end
+struct _MockHookODEAlg end
+struct _MockHookSDEAlg end
+
+function SciMLBenchmarkTools._execute_lane(
+        plan::BenchmarkPlan,
+        ::HookProfile,
+        lane::LaneSpec;
+        verbose = nothing,
+    )
+    errs = StructArray([(final = 1.0e-4,)])
+    wp = WorkPrecision(nothing, [1.0e-4], [1.0e-4], errs, [0.001], nothing, nothing, "Hook", :final, 1, [:hook])
+    return WorkPrecisionSet([wp], 1, [1.0e-4], [1.0e-4], nothing, [Dict{Symbol, Any}(:alg => :hook)], ["Hook"], :final, 1, [:final])
+end
+
+@testset "DiffEqDevTools Interop Hooks" begin
+    lane = LaneSpec(:strong, Dict{Symbol, Any}[], Symbol[], [1.0e-4], [1.0e-4], [:final], :final, NamedTuple(), nothing)
+    ctx = BenchmarkContext(:sde, 2, false, false, false, false, false, :none, :none, false, :dense, :cpu, false, :standard, Symbol[])
+    plan = BenchmarkPlan("hook", nothing, HookProfile(), ctx, [lane], CandidateDisposition[], CandidateDisposition[], PlotPlan(PlotSpec[]), (; numruns = 1, maxiters = 100, timeout = nothing), "fp-hook")
+    rep = execute_plan(plan)
+    @test rep.lane_order == [:strong]
+    @test only(rep.strong.wps).name == "Hook"
+
+    @test SciMLBenchmarkTools._needs_dense([:L2])
+    @test !SciMLBenchmarkTools._needs_dense([:final, :l2])
+    @test tag_kind(:sri) === :family
+    @test tag_kind(:diagonal_only) === :trait
+    @test tag_kind(:stochasticdiffeq) === :provider
+    @test tag_kind(:stratonovich) === :variant
+    @test tag_kind(:weak) === :variant
+    @test tag_kind(:bounded) === :variant
+    @test tag_kind(:bounded_nonlinear) === :family
+    @test SciMLBenchmarkTools._lane_label(:strong) == "Strong Error"
+    @test SciMLBenchmarkTools._family_label(:weak_srk) == "Weak SRK"
+
+    if isdefined(SciMLBenchmarkTools.SciMLBase, :ODEAlgSpec)
+        ode_entry = SciMLBenchmarkTools.SciMLBase.ODEAlgSpec(;
+            id = :mock_ode,
+            name = "MockODE",
+            families = (:explicit_rk,),
+            domains = (:ode,),
+            coverage = :core,
+            dense = true,
+            mass_matrix = false,
+            extra = (; custom_ode = 1),
+        )
+        ode_spec = SciMLBenchmarkTools._spec_from_scimlbase(_MockHookODEAlg, ode_entry)
+        @test ode_spec isa AlgorithmSpec
+        @test ode_spec.extra.spec_kind === :ode
+        @test ode_spec.extra.custom_ode == 1
+        @test ode_spec.supports_dense
+    end
+
+    if isdefined(SciMLBenchmarkTools.SciMLBase, :SDEAlgSpec)
+        empty_sde = SciMLBenchmarkTools.SciMLBase.SDEAlgSpec(;
+            id = :empty_sde,
+            name = "EmptySDE",
+            families = (:sri,),
+            domains = (:sde,),
+            coverage = :core,
+            noise_types = (),
+        )
+        @test SciMLBenchmarkTools._spec_from_scimlbase(_MockHookSDEAlg, empty_sde) === nothing
+
+        sde_entry = SciMLBenchmarkTools.SciMLBase.SDEAlgSpec(;
+            id = :mock_sde,
+            name = "MockSDE",
+            families = (:sri,),
+            domains = (:sde,),
+            coverage = :core,
+            noise_types = (:diagonal, :additive),
+            extra = (; custom_sde = 2),
+        )
+        sde_spec = SciMLBenchmarkTools._spec_from_scimlbase(_MockHookSDEAlg, sde_entry)
+        @test sde_spec isa AlgorithmSpec
+        @test sde_spec.extra.spec_kind === :sde
+        @test sde_spec.extra.noise_types == (:diagonal, :additive)
+        @test sde_spec.extra.custom_sde == 2
+    end
+end

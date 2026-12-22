@@ -55,6 +55,28 @@ function _detect_providers(env::Module)
         isdefined(env, :BracketingNonlinearSolve) || isdefined(env, :Brent) ||
             isdefined(env, :Bisection)
     ) && push!(providers, :bracketingnonlinearsolve)
+    (
+        isdefined(env, :OrdinaryDiffEq) || isdefined(env, :OrdinaryDiffEqCore) ||
+            isdefined(env, :Tsit5) || isdefined(env, :Rosenbrock23)
+    ) && push!(providers, :ordinarydiffeq)
+    (
+        isdefined(env, :ODEInterfaceDiffEq) || isdefined(env, :dopri5) ||
+            isdefined(env, :radau)
+    ) && push!(providers, :odeinterface)
+    (
+        isdefined(env, :Sundials) || isdefined(env, :CVODE_BDF) ||
+            isdefined(env, :CVODE_Adams) || isdefined(env, :IDA)
+    ) && push!(providers, :sundials)
+    (isdefined(env, :DASKR) || isdefined(env, :daskr)) && push!(providers, :daskr)
+    (isdefined(env, :DASSL) || isdefined(env, :dassl)) && push!(providers, :dassl)
+    (isdefined(env, :DelayDiffEq) || isdefined(env, :MethodOfSteps)) && push!(providers, :delaydiffeq)
+    (
+        isdefined(env, :StochasticDiffEq) || isdefined(env, :StochasticDiffEqCore) ||
+            isdefined(env, :EM) || isdefined(env, :SRIW1) ||
+            isdefined(env, :ImplicitEM) || isdefined(env, :SROCK1) || isdefined(env, :DRI1)
+    ) && push!(providers, :stochasticdiffeq)
+    (isdefined(env, :LSODA) || isdefined(env, :lsoda)) && push!(providers, :lsoda)
+    (isdefined(env, :IRKGaussLegendre) || isdefined(env, :IRKGL16)) && push!(providers, :irkgl)
     return providers
 end
 
@@ -260,33 +282,49 @@ const _LANE_LABELS = Dict{Symbol, String}(
     :factorize => "Factorize",
     :resolve => "Cached Re-solve",
     :optimization => "Optimization",
+    :strong => "Strong Error",
+    :weak => "Weak Error",
 )
 
 const _FAMILY_LABELS = Dict{Symbol, String}(
+    :adams => "Adams",
     :augmented_lagrangian => "Augmented Lagrangian",
+    :bdf => "BDF",
     :bounded_nonlinear => "Bounded Nonlinear",
     :bracketing => "Bracketing",
     :cholesky => "Cholesky",
     :conjugate_gradient => "Conjugate Gradient",
     :direct_search => "Direct Search",
+    :euler_maruyama => "Euler-Maruyama",
     :evolutionary => "Evolutionary",
+    :explicit_rk => "Explicit RK",
+    :exponential => "Exponential",
+    :extrapolation => "Extrapolation",
+    :firk => "FIRK",
     :first_order_optimization => "First-Order Optimization",
     :fixed_point => "Fixed Point",
     :global_search => "Global Search",
     :gpu_offload => "GPU Offload",
     :higher_order => "Higher Order",
+    :implicit_rk => "Implicit RK",
+    :implicit_sde => "Implicit SDE",
     :interior_point => "Interior Point",
     :krylov => "Krylov",
     :least_norm => "Least Norm",
     :least_squares => "Least Squares",
     :lu => "LU",
     :metaheuristic => "Metaheuristic",
+    :milstein => "Milstein",
+    :multistep => "Multistep",
     :newton => "Newton",
     :polyalgorithm => "Polyalgorithm",
     :pseudo_transient => "Pseudo-Transient",
     :qr => "QR",
     :quasi_newton => "Quasi-Newton",
     :random_search => "Random Search",
+    :rosenbrock => "Rosenbrock",
+    :sdc => "SDC",
+    :sdirk => "SDIRK",
     :secant => "Secant",
     :simplex => "Simplex",
     :sparse_cholesky => "Sparse Cholesky",
@@ -294,15 +332,24 @@ const _FAMILY_LABELS = Dict{Symbol, String}(
     :sparse_qr => "Sparse QR",
     :spectral => "Spectral",
     :sqp => "SQP",
+    :sra => "SRA",
+    :sri => "SRI",
+    :srock => "SROCK",
+    :ssprk => "SSPRK",
+    :stabilized_rk => "Stabilized RK",
     :stochastic_approximation => "Stochastic Approximation",
     :svd => "SVD",
     :swarm => "Swarm",
     :symmetric => "Symmetric",
+    :symplectic => "Symplectic",
     :trust_region => "Trust Region",
+    :weak_srk => "Weak SRK",
 )
 
-_lane_label(lane::Symbol) = get(_LANE_LABELS, lane, titlecase(replace(string(lane), "_" => " ")))
-_family_label(fam::Symbol) = get(_FAMILY_LABELS, fam, titlecase(replace(string(fam), "_" => " ")))
+_lane_label(lane::Symbol) = _lane_label(Val(lane))
+_lane_label(::Val{lane}) where {lane} = get(_LANE_LABELS, lane, titlecase(replace(string(lane), "_" => " ")))
+_family_label(fam::Symbol) = _family_label(Val(fam))
+_family_label(::Val{fam}) where {fam} = get(_FAMILY_LABELS, fam, titlecase(replace(string(fam), "_" => " ")))
 
 function _build_plot_plan(
         lanes::Vector{LaneSpec};
