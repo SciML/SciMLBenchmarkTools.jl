@@ -105,6 +105,14 @@ end
     @test tag_kind(:bounded_nonlinear) === :family
     @test SciMLBenchmarkTools._lane_label(:strong) == "Strong Error"
     @test SciMLBenchmarkTools._family_label(:weak_srk) == "Weak SRK"
+    @eval module OrdinaryDiffEqMockSublib
+    struct MockAlg end
+    end
+    @eval module StochasticDiffEqMockSublib
+    struct MockAlg end
+    end
+    @test SciMLBenchmarkTools._default_provider_for_type(OrdinaryDiffEqMockSublib.MockAlg) === :ordinarydiffeq
+    @test SciMLBenchmarkTools._default_provider_for_type(StochasticDiffEqMockSublib.MockAlg) === :stochasticdiffeq
 
     # Converting 18-arg positional AlgorithmSpec constructor
     pos_spec = AlgorithmSpec(

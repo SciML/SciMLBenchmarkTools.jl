@@ -225,6 +225,8 @@ const _NATIVE_NONLINEAR_PROVIDERS = Set{Symbol}(
 function _default_provider_for_type(T)
     mod_str = String(nameof(parentmodule(_unwrap_unionall(T))))
     startswith(mod_str, "NonlinearSolve") && return :nonlinearsolve
+    startswith(mod_str, "OrdinaryDiffEq") && return :ordinarydiffeq
+    startswith(mod_str, "StochasticDiffEq") && return :stochasticdiffeq
     return Symbol(lowercase(mod_str))
 end
 
