@@ -58,9 +58,11 @@ function Base.show(io::IO, report::BenchmarkReport)
     return nothing
 end
 
+_collect_extra_metadata(::BenchmarkPlan, ::AbstractBenchmarkProfile) = ()
+
 function _collect_metadata(plan::BenchmarkPlan)
     pkg_ver = string(Base.pkgversion(@__MODULE__))
-    return Dict{String, Any}(
+    meta = Dict{String, Any}(
         "julia_version" => string(VERSION),
         "os" => string(Sys.KERNEL),
         "arch" => string(Sys.ARCH),
@@ -76,6 +78,10 @@ function _collect_metadata(plan::BenchmarkPlan)
         "providers" => String.(plan.context.providers),
         "domain" => string(plan.context.domain),
     )
+    for (k, v) in _collect_extra_metadata(plan, plan.profile)
+        meta[String(k)] = v
+    end
+    return meta
 end
 
 function _collect_lane_failures!(failures::Vector{BenchmarkFailure}, lane::LaneSpec, wp_set::WorkPrecisionSet)

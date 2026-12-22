@@ -181,6 +181,11 @@ function _default_name(alg)
     return __default_name(alg)
 end
 __default_name(alg) = string(nameof(typeof(alg)))
+if isdefined(SciMLBase, :AbstractDDEAlgorithm)
+    function _default_name(alg::SciMLBase.AbstractDDEAlgorithm)
+        return isdefined(alg, :alg) ? _default_name(alg.alg) : __default_name(alg)
+    end
+end
 
 
 ## WorkPrecisions

@@ -36,24 +36,24 @@ struct AlgorithmSpec
 end
 
 function AlgorithmSpec(
-        id::Symbol,
-        name::String,
+        id,
+        name,
         factory,
-        families::Tuple{Vararg{Symbol}},
-        provider::Symbol,
-        domains::Tuple{Vararg{Symbol}},
-        coverage::Symbol,
-        roles::Tuple{Vararg{Symbol}},
-        tags::Tuple{Vararg{Symbol}},
+        families,
+        provider,
+        domains,
+        coverage,
+        roles,
+        tags,
         applicable,
-        solve_kwargs::NamedTuple,
-        supports_dense::Bool,
-        supports_inplace::Bool,
-        supports_static::Bool,
-        supports_autodiff::Bool,
-        supports_mass_matrix::Bool,
-        supports_differential_vars_dense::Bool,
-        unavailable_reason::Union{Nothing, String},
+        solve_kwargs,
+        supports_dense,
+        supports_inplace,
+        supports_static,
+        supports_autodiff,
+        supports_mass_matrix,
+        supports_differential_vars_dense,
+        unavailable_reason,
     )
     return AlgorithmSpec(
         id,
@@ -558,11 +558,12 @@ end
 
 """
     catalog_specs(catalog::AlgorithmCatalog; domain = nothing, coverage = :comprehensive,
-        external = :available, internal_providers = Set{Symbol}()) -> Vector{AlgorithmSpec}
+        external = :available, internal_providers = nothing, noise_type = nothing)
+        -> Vector{AlgorithmSpec}
 
 Filter an [`AlgorithmCatalog`](@ref) by `domain`, `coverage` level (`:core`,
-`:recommended`, or `:comprehensive`), and `external` policy (`:available`, `:only`, or
-`:none`).
+`:recommended`, or `:comprehensive`), `external` policy (`:available`, `:only`, or
+`:none`), and optional `noise_type` (matched against `spec.extra.noise_types`).
 """
 function catalog_specs(
         catalog::AlgorithmCatalog;
@@ -570,6 +571,7 @@ function catalog_specs(
         coverage::Symbol = :comprehensive,
         external::Symbol = :available,
         internal_providers = nothing,
+        noise_type::Union{Nothing, Symbol} = nothing,
     )
     haskey(_COVERAGE_ORDER, coverage) || throw(
         ArgumentError("Unknown coverage level :$coverage; expected :core, :recommended, or :comprehensive")
@@ -580,6 +582,7 @@ function catalog_specs(
     max_level = _COVERAGE_ORDER[coverage]
     return filter(catalog.specs) do spec
         (domain === nothing || domain in spec.domains) || return false
+        (noise_type === nothing || noise_type in get(spec.extra, :noise_types, ())) || return false
         _COVERAGE_ORDER[spec.coverage] <= max_level || return false
         is_ext = if :external in spec.tags
             true

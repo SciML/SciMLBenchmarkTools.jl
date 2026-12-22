@@ -73,6 +73,8 @@ struct HookProfile <: AbstractBenchmarkProfile end
 struct _MockHookODEAlg end
 struct _MockHookSDEAlg end
 
+SciMLBenchmarkTools._collect_extra_metadata(::BenchmarkPlan, ::HookProfile) = ("hook_extra" => "ok",)
+
 function SciMLBenchmarkTools._execute_lane(
         plan::BenchmarkPlan,
         ::HookProfile,
@@ -103,6 +105,44 @@ end
     @test tag_kind(:bounded_nonlinear) === :family
     @test SciMLBenchmarkTools._lane_label(:strong) == "Strong Error"
     @test SciMLBenchmarkTools._family_label(:weak_srk) == "Weak SRK"
+
+    # Converting 18-arg positional AlgorithmSpec constructor
+    pos_spec = AlgorithmSpec(
+        :legacy_pos,
+        SubString("LegacyPosSpec", 1, 13),
+        (_ctx, _e) -> :legacy,
+        (:explicit_rk,),
+        :generic,
+        (:ode,),
+        :core,
+        (),
+        (),
+        nothing,
+        NamedTuple(),
+        1,
+        1,
+        0,
+        0,
+        0,
+        1,
+        nothing,
+    )
+    @test pos_spec.name === "LegacyPosSpec"
+    @test pos_spec.supports_dense === true
+    @test pos_spec.supports_static === false
+
+    # noise_type filtering on catalog_specs
+    cat_nt = AlgorithmCatalog(
+        [
+            AlgorithmSpec(; id = :diag_alg, factory = (_c, _e) -> :d, domains = (:sde,), extra = (; noise_types = (:diagonal,))),
+            AlgorithmSpec(; id = :non_diag_alg, factory = (_c, _e) -> :n, domains = (:sde,), extra = (; noise_types = (:non_diagonal,))),
+        ]
+    )
+    @test [s.id for s in catalog_specs(cat_nt; domain = :sde, noise_type = :diagonal)] == [:diag_alg]
+
+    # _collect_extra_metadata hook
+    @test haskey(rep.metadata, :hook_extra)
+    @test rep.metadata[:hook_extra] == "ok"
 
     if isdefined(SciMLBenchmarkTools.SciMLBase, :ODEAlgSpec)
         ode_entry = SciMLBenchmarkTools.SciMLBase.ODEAlgSpec(;

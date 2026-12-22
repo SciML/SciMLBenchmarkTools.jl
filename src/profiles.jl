@@ -367,7 +367,7 @@ function _build_plot_plan(
         has_ref = any(s -> :reference in get(s, :tags, Symbol[]) && :static ∉ get(s, :tags, Symbol[]), lane.setups)
         overlay_ref_tags = has_ref ? [:reference, :pareto_reference] : [:pareto_reference]
         all_ref_tags = has_ref ? [:reference] : nothing
-        has_ext = any(s -> :external in get(s, :tags, Symbol[]), lane.setups)
+        has_ext = any(s -> :external in get(s, :tags, Symbol[]) && :tuning ∉ get(s, :tags, Symbol[]), lane.setups)
         has_static = any(s -> :static in get(s, :tags, Symbol[]), lane.setups)
         fams = Symbol[]
         tuning_fams = Symbol[]
