@@ -197,3 +197,26 @@ end
         @test sde_spec.extra.custom_sde == 2
     end
 end
+
+@testset "report_summary_markdown usable-points denominator" begin
+    errs_partial = StructArray([(final = 1.0e-3,), (final = NaN,), (final = 1.0e-5,)])
+    errs_none = StructArray([(final = NaN,), (final = Inf,), (final = 1.0e-4,)])
+    wp_partial = WorkPrecision(nothing, [1.0e-3, 1.0e-4, 1.0e-5], [1.0e-3, 1.0e-4, 1.0e-5], errs_partial, [0.01, 0.02, 0.03], nothing, nothing, "PartialAlg", :final, 5, [:sde])
+    wp_none = WorkPrecision(nothing, [1.0e-3, 1.0e-4, 1.0e-5], [1.0e-3, 1.0e-4, 1.0e-5], errs_none, [0.01, 0.02, 0.0], nothing, nothing, "EmptyAlg", :final, 5, [:sde])
+    @test wp_partial.N == 5
+    @test length(wp_partial.times) == 3
+    @test wp_none.N == 5
+    @test length(wp_none.times) == 3
+
+    wp_set = WorkPrecisionSet([wp_partial, wp_none], 3, [1.0e-3, 1.0e-4, 1.0e-5], [1.0e-3, 1.0e-4, 1.0e-5], nothing, [Dict{Symbol, Any}(:alg => :partial), Dict{Symbol, Any}(:alg => :empty)], ["PartialAlg", "EmptyAlg"], :final, nothing, [:final])
+    lane = LaneSpec(:strong, wp_set.setups, [:partial, :empty], [1.0e-3, 1.0e-4, 1.0e-5], [1.0e-3, 1.0e-4, 1.0e-5], [:final], :final, NamedTuple(), nothing)
+    ctx = BenchmarkContext(:sde, 2, false, false, false, false, false, :none, :none, false, :dense, :cpu, false, :standard, Symbol[])
+    plan = BenchmarkPlan("denom-check", nothing, MockProfile(), ctx, [lane], CandidateDisposition[], CandidateDisposition[], PlotPlan(PlotSpec[]), (; numruns = 2), "fp-denom")
+    rep = BenchmarkReport(plan, Dict(:strong => wp_set), [:strong], BenchmarkFailure[], CandidateDisposition[], Dict{Symbol, Any}(), "fp-denom")
+
+    md = report_summary_markdown(rep)
+    @test occursin("| PartialAlg | 2/3 |", md)
+    @test !occursin("| PartialAlg | 2/5 |", md)
+    @test occursin("| EmptyAlg | 0/3 |", md)
+    @test !occursin("| EmptyAlg | 0/5 |", md)
+end
