@@ -88,7 +88,11 @@ function _collect_lane_failures!(failures::Vector{BenchmarkFailure}, lane::LaneS
             if isnan(t) || !isfinite(e)
                 abstol = j <= length(wp.abstols) ? Float64(wp.abstols[j]) : NaN
                 reltol = j <= length(wp.reltols) ? Float64(wp.reltols[j]) : NaN
-                status = isnan(t) && isnan(e) ? :failed_or_timed_out : :nonfinite_error
+                st = (wp.stats !== nothing && j <= length(wp.stats) && wp.stats[j] !== nothing) ? wp.stats[j] : nothing
+                status = (st isa NamedTuple && haskey(st, :status)) ? Symbol(st.status) :
+                    (isnan(t) && isnan(e) ? :failed_or_timed_out : :nonfinite_error)
+                detail = (st isa NamedTuple && haskey(st, :error_detail)) ? String(st.error_detail) :
+                    "Non-finite result (time=$(t), $(wp.error_estimate)=$(e))"
                 push!(
                     failures,
                     BenchmarkFailure(
@@ -98,7 +102,7 @@ function _collect_lane_failures!(failures::Vector{BenchmarkFailure}, lane::LaneS
                         abstol,
                         reltol,
                         status,
-                        "Non-finite result (time=$(t), $(wp.error_estimate)=$(e))",
+                        detail,
                     ),
                 )
             end

@@ -10,6 +10,10 @@ function activate_linear_env()
     return activate_group_env(joinpath(@__DIR__, "linear"); parent = [dirname(@__DIR__)])
 end
 
+function activate_optimization_env()
+    return activate_group_env(joinpath(@__DIR__, "optimization"); parent = [dirname(@__DIR__)])
+end
+
 if TEST_GROUP == "Core" || TEST_GROUP == "ALL"
     @time @testset "Core" begin
         include("core_tests.jl")
@@ -20,6 +24,13 @@ if TEST_GROUP == "Linear" || TEST_GROUP == "ALL"
     activate_linear_env()
     @time @testset "Linear" begin
         include("linear/linear_autobenchmark_tests.jl")
+    end
+end
+
+if TEST_GROUP == "Optimization" || TEST_GROUP == "ALL"
+    activate_optimization_env()
+    @time @testset "Optimization" begin
+        include("optimization/optimization_autobenchmark_tests.jl")
     end
 end
 

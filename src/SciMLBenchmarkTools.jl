@@ -6,7 +6,7 @@ using LinearAlgebra: LinearAlgebra, norm
 using Printf: @sprintf
 using RecipesBase: RecipesBase, @recipe, @series
 using SHA: sha256
-using SciMLBase: SciMLBase
+using SciMLBase: SciMLBase, ReturnCode, remake
 using Serialization: Serialization, deserialize, serialize
 using Statistics: mean, median
 using StructArrays: StructArray
@@ -31,6 +31,7 @@ include("autoplot.jl")
 include("catalog.jl")
 include("profiles.jl")
 include("linear_profiles.jl")
+include("optimization_profiles.jl")
 include("report.jl")
 include("persistence.jl")
 include("analysis.jl")
@@ -46,6 +47,7 @@ export AlgorithmSpec, AlgorithmCatalog, CandidateDisposition,
 export AbstractBenchmarkProfile, DenseLinearSolve, SparseLinearSolve,
     BenchmarkContext, benchmark_context,
     LaneSpec, PlotSpec, PlotPlan, BenchmarkPlan, benchmark_plan
+export LocalOptimization, GlobalOptimization
 export BenchmarkFailure, BenchmarkReport, execute_plan, autobenchmark,
     plot_views, failure_table, exclusion_table, report_summary_markdown
 export save_report, load_report, report_table, pareto_frontier, pareto_summary,

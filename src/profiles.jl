@@ -34,6 +34,15 @@ function _detect_providers(env::Module)
     providers = Symbol[]
     (isdefined(env, :LinearSolve) || isdefined(env, :LUFactorization)) && push!(providers, :linearsolve)
     (isdefined(env, :Krylov) || isdefined(env, :KrylovJL_GMRES)) && push!(providers, :krylov)
+    (isdefined(env, :OptimizationOptimJL) || isdefined(env, :Optim)) && push!(providers, :optim)
+    (isdefined(env, :OptimizationBBO) || isdefined(env, :BlackBoxOptim)) && push!(providers, :blackboxoptim)
+    (isdefined(env, :OptimizationEvolutionary) || isdefined(env, :Evolutionary)) && push!(providers, :evolutionary)
+    (isdefined(env, :OptimizationMetaheuristics) || isdefined(env, :Metaheuristics)) && push!(providers, :metaheuristics)
+    (isdefined(env, :OptimizationNLopt) || isdefined(env, :NLopt)) && push!(providers, :nlopt)
+    (isdefined(env, :OptimizationNOMAD) || isdefined(env, :NOMAD)) && push!(providers, :nomad)
+    (isdefined(env, :OptimizationOptimisers) || isdefined(env, :Optimisers)) && push!(providers, :optimisers)
+    isdefined(env, :OptimizationPRIMA) && push!(providers, :prima)
+    isdefined(env, :OptimizationCMAEvolutionStrategy) && push!(providers, :cmaes)
     return providers
 end
 
@@ -232,22 +241,39 @@ const _LANE_LABELS = Dict{Symbol, String}(
     :autodiff_variants => "AutoDiff Variants",
     :factorize => "Factorize",
     :resolve => "Cached Re-solve",
+    :optimization => "Optimization",
 )
 
 const _FAMILY_LABELS = Dict{Symbol, String}(
+    :augmented_lagrangian => "Augmented Lagrangian",
     :cholesky => "Cholesky",
+    :conjugate_gradient => "Conjugate Gradient",
+    :direct_search => "Direct Search",
+    :evolutionary => "Evolutionary",
+    :first_order_optimization => "First-Order Optimization",
+    :global_search => "Global Search",
     :gpu_offload => "GPU Offload",
+    :interior_point => "Interior Point",
     :krylov => "Krylov",
     :least_norm => "Least Norm",
     :least_squares => "Least Squares",
     :lu => "LU",
+    :metaheuristic => "Metaheuristic",
+    :newton => "Newton",
     :polyalgorithm => "Polyalgorithm",
     :qr => "QR",
+    :quasi_newton => "Quasi-Newton",
+    :random_search => "Random Search",
+    :simplex => "Simplex",
     :sparse_cholesky => "Sparse Cholesky",
     :sparse_lu => "Sparse LU",
     :sparse_qr => "Sparse QR",
+    :sqp => "SQP",
+    :stochastic_approximation => "Stochastic Approximation",
     :svd => "SVD",
+    :swarm => "Swarm",
     :symmetric => "Symmetric",
+    :trust_region => "Trust Region",
 )
 
 _lane_label(lane::Symbol) = get(_LANE_LABELS, lane, titlecase(replace(string(lane), "_" => " ")))

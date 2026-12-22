@@ -36,6 +36,8 @@ SciMLBenchmarkTools.PlotSpec
 SciMLBenchmarkTools.PlotPlan
 SciMLBenchmarkTools.BenchmarkPlan
 SciMLBenchmarkTools.benchmark_plan
+SciMLBenchmarkTools.LocalOptimization
+SciMLBenchmarkTools.GlobalOptimization
 SciMLBenchmarkTools.BenchmarkFailure
 SciMLBenchmarkTools.BenchmarkReport
 SciMLBenchmarkTools.execute_plan

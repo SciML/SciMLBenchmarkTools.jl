@@ -16,36 +16,49 @@ _preset_algorithm_tags(alg) = Symbol[]
 
 const _FAMILY_TAGS = Set(
     [
-        :adams, :amf, :bdf, :cholesky, :distributed, :esdirk, :exponential, :explicit_rk,
-        :extrapolation, :firk, :gpu_offload, :imex, :implicit_rk, :krylov, :least_norm,
-        :least_squares, :linear, :low_storage_rk, :lu, :multirate, :multistep, :partitioned,
-        :polyalgorithm, :qr, :rk, :rkn, :rosenbrock, :sdc, :sdirk, :sparse_cholesky,
-        :sparse_lu, :sparse_qr, :ssprk, :stabilized, :stabilized_rk, :svd, :symmetric,
-        :symplectic, :taylor,
+        :adams, :amf, :augmented_lagrangian, :bdf, :cholesky, :conjugate_gradient,
+        :direct_search, :distributed, :esdirk, :evolutionary, :exponential, :explicit_rk,
+        :extrapolation, :firk, :first_order_optimization, :global_search, :gpu_offload,
+        :imex, :implicit_rk, :interior_point, :krylov, :least_norm, :least_squares,
+        :linear, :low_storage_rk, :lu, :metaheuristic, :multirate, :multistep, :newton,
+        :partitioned, :polyalgorithm, :qr, :quasi_newton, :random_search, :rk, :rkn,
+        :rosenbrock, :sdc, :sdirk, :simplex, :sparse_cholesky, :sparse_lu, :sparse_qr,
+        :sqp, :ssprk, :stabilized, :stabilized_rk, :stochastic_approximation, :svd,
+        :swarm, :symmetric, :symplectic, :taylor, :trust_region,
     ]
 )
 const _TRAIT_TAGS = Set(
     [
-        :adaptive, :composite, :explicit, :fixed_step, :implicit, :split, :variable_order,
+        :adaptive, :composite, :derivative_free, :explicit, :fixed_budget, :fixed_step,
+        :global_opt, :implicit, :split, :stochastic, :variable_order,
     ]
 )
 const _ROLE_TAGS = Set([:recommended, :reference])
 const _PROVIDER_TAGS = Set(
     [
-        :cuda, :external, :hypre, :linearsolve, :metal, :mumps, :pardiso, :paru,
-        :petsc, :sparspak, :superlu_dist,
+        :blackboxoptim, :cmaes, :cuda, :external, :gcmaes, :hypre, :ipopt, :lbfgsb,
+        :linearsolve, :madnlp, :manopt, :metaheuristics, :metal, :multistartoptimization,
+        :mumps, :nlopt, :nomad, :optim, :optimisers, :pardiso, :paru, :petsc, :prima,
+        :quaddirect, :scipy, :sparspak, :superlu_dist,
     ]
 )
 const _VARIANT_TAGS = Set(
     [
-        :apple_accelerate, :blis, :cache_reuse, :dae_residual, :dense, :dense_output,
-        :direct, :dynamic, :endpoint, :extrapolation_tuning, :factorize, :gpu, :iterative,
-        :mass_matrix, :matrix_free, :mixed_precision, :mkl, :mpi, :offload, :pure_julia,
-        :rectangular, :recursive_factorization, :resolve, :simd, :sparse, :spd, :static,
-        :threaded, :timeseries, :tuning,
+        :apple_accelerate, :blis, :bounded, :cache_reuse, :constrained, :dae_residual,
+        :dense, :dense_output, :direct, :dynamic, :endpoint, :extrapolation_tuning,
+        :factorize, :gpu, :iterative, :mass_matrix, :matrix_free, :mixed_precision,
+        :mkl, :mpi, :objective, :objective_gap, :offload, :pure_julia, :rectangular,
+        :recursive_factorization, :resolve, :simd, :sparse, :spd, :static, :threaded,
+        :timeseries, :tuning, :unconstrained,
     ]
 )
-const _DOMAIN_TAGS = Set([:bv, :dae, :dde, :linear, :linear_solver, :nlls, :nonstiff, :nonlinear, :ode, :optimization, :pde, :rode, :sde, :stiff])
+const _DOMAIN_TAGS = Set(
+    [
+        :bv, :dae, :dde, :global_optimization, :linear, :linear_solver,
+        :local_optimization, :nlls, :nonstiff, :nonlinear, :ode, :optimization, :pde,
+        :rode, :sde, :stiff,
+    ]
+)
 
 """
     tag_kind(tag::Symbol) -> Symbol

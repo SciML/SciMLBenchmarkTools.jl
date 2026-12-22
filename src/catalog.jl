@@ -35,6 +35,49 @@ struct AlgorithmSpec
     extra::NamedTuple
 end
 
+function AlgorithmSpec(
+        id::Symbol,
+        name::String,
+        factory,
+        families::Tuple{Vararg{Symbol}},
+        provider::Symbol,
+        domains::Tuple{Vararg{Symbol}},
+        coverage::Symbol,
+        roles::Tuple{Vararg{Symbol}},
+        tags::Tuple{Vararg{Symbol}},
+        applicable,
+        solve_kwargs::NamedTuple,
+        supports_dense::Bool,
+        supports_inplace::Bool,
+        supports_static::Bool,
+        supports_autodiff::Bool,
+        supports_mass_matrix::Bool,
+        supports_differential_vars_dense::Bool,
+        unavailable_reason::Union{Nothing, String},
+    )
+    return AlgorithmSpec(
+        id,
+        name,
+        factory,
+        families,
+        provider,
+        domains,
+        coverage,
+        roles,
+        tags,
+        applicable,
+        solve_kwargs,
+        supports_dense,
+        supports_inplace,
+        supports_static,
+        supports_autodiff,
+        supports_mass_matrix,
+        supports_differential_vars_dense,
+        unavailable_reason,
+        NamedTuple(),
+    )
+end
+
 function AlgorithmSpec(;
         id::Symbol,
         name::AbstractString = String(id),
@@ -248,6 +291,55 @@ if isdefined(SciMLBase, :LinearAlgSpec)
             supports_mass_matrix = false,
             supports_differential_vars_dense = false,
             extra = extra,
+        )
+    end
+end
+
+const _OPT_FAMILY_ALIASES = Dict{Symbol, Symbol}(
+    :first_order => :first_order_optimization,
+)
+
+_translate_opt_families(families) = Tuple(get(_OPT_FAMILY_ALIASES, f, f) for f in families)
+
+_eval_applicable(app, ctx, env) = applicable(app, ctx, env) ? app(ctx, env) : app(ctx)
+
+function _wrap_opt_applicable(app)
+    app === nothing && return nothing
+    return (ctx, env) -> _eval_applicable(app, ctx, env)
+end
+
+if isdefined(SciMLBase, :OptimizationAlgSpec)
+    function _spec_from_scimlbase(T, entry::SciMLBase.OptimizationAlgSpec)
+        provider = entry.provider === nothing ? _default_provider_for_type(T) : entry.provider
+        alg_kwargs = entry.kwargs isa NamedTuple ? entry.kwargs : NamedTuple(entry.kwargs)
+        opt_solve_kwargs = entry.solve_kwargs isa NamedTuple ? entry.solve_kwargs : NamedTuple(entry.solve_kwargs)
+        return AlgorithmSpec(
+            id = entry.id,
+            name = entry.name,
+            factory = _wrap_constructor(entry.constructor, T, alg_kwargs),
+            families = _translate_opt_families(entry.families),
+            provider = provider,
+            domains = entry.domains,
+            coverage = entry.coverage,
+            roles = entry.roles,
+            tags = entry.tags,
+            applicable = _wrap_opt_applicable(entry.applicable),
+            solve_kwargs = opt_solve_kwargs,
+            supports_dense = false,
+            supports_inplace = true,
+            supports_static = true,
+            supports_autodiff = false,
+            supports_mass_matrix = false,
+            supports_differential_vars_dense = false,
+            extra = (;
+                spec_kind = :optimization,
+                global_opt = entry.global_opt,
+                derivative_free = entry.derivative_free,
+                stochastic = entry.stochastic,
+                fixed_budget = entry.fixed_budget,
+                alg_kwargs = alg_kwargs,
+                opt_solve_kwargs = opt_solve_kwargs,
+            ),
         )
     end
 end
