@@ -27,6 +27,8 @@ SciMLBenchmarkTools.catalog_specs
 SciMLBenchmarkTools.register_catalog_provider!
 SciMLBenchmarkTools.unregister_catalog_provider!
 SciMLBenchmarkTools.AbstractBenchmarkProfile
+SciMLBenchmarkTools.DenseLinearSolve
+SciMLBenchmarkTools.SparseLinearSolve
 SciMLBenchmarkTools.BenchmarkContext
 SciMLBenchmarkTools.benchmark_context
 SciMLBenchmarkTools.LaneSpec

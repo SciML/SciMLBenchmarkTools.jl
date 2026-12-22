@@ -30,7 +30,12 @@ Supertype for declarative cross-domain benchmark profiles.
 abstract type AbstractBenchmarkProfile end
 
 _profile_domain(::AbstractBenchmarkProfile) = :generic
-_detect_providers(env::Module) = Symbol[]
+function _detect_providers(env::Module)
+    providers = Symbol[]
+    (isdefined(env, :LinearSolve) || isdefined(env, :LUFactorization)) && push!(providers, :linearsolve)
+    (isdefined(env, :Krylov) || isdefined(env, :KrylovJL_GMRES)) && push!(providers, :krylov)
+    return providers
+end
 
 """
     benchmark_context(prob, profile::AbstractBenchmarkProfile; env = Main,
@@ -225,9 +230,25 @@ const _LANE_LABELS = Dict{Symbol, String}(
     :endpoint => "Endpoint",
     :dense_output => "Dense Output",
     :autodiff_variants => "AutoDiff Variants",
+    :factorize => "Factorize",
+    :resolve => "Cached Re-solve",
 )
 
-const _FAMILY_LABELS = Dict{Symbol, String}()
+const _FAMILY_LABELS = Dict{Symbol, String}(
+    :cholesky => "Cholesky",
+    :gpu_offload => "GPU Offload",
+    :krylov => "Krylov",
+    :least_norm => "Least Norm",
+    :least_squares => "Least Squares",
+    :lu => "LU",
+    :polyalgorithm => "Polyalgorithm",
+    :qr => "QR",
+    :sparse_cholesky => "Sparse Cholesky",
+    :sparse_lu => "Sparse LU",
+    :sparse_qr => "Sparse QR",
+    :svd => "SVD",
+    :symmetric => "Symmetric",
+)
 
 _lane_label(lane::Symbol) = get(_LANE_LABELS, lane, titlecase(replace(string(lane), "_" => " ")))
 _family_label(fam::Symbol) = get(_FAMILY_LABELS, fam, titlecase(replace(string(fam), "_" => " ")))

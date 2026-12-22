@@ -194,6 +194,64 @@ Extension hook converting a loaded `SciMLBase.alg_spec(T)` entry into an
 """
 _spec_from_scimlbase(T, entry) = nothing
 
+function _wrap_linear_applicable(app)
+    app === nothing && return nothing
+    return function (ctx, env)
+        if applicable(app, ctx, env)
+            return app(ctx, env)
+        elseif applicable(app, ctx)
+            return app(ctx)
+        else
+            return app()
+        end
+    end
+end
+
+function _wrap_linear_constructor(ctor, T, id::Symbol, solve_kwargs::NamedTuple)
+    if ctor === nothing && id === :default_linear_solver && !hasmethod(T, Tuple{})
+        return (_ctx, _env) -> nothing
+    end
+    return _wrap_constructor(ctor, T, solve_kwargs)
+end
+
+if isdefined(SciMLBase, :LinearAlgSpec)
+    function _spec_from_scimlbase(T, entry::SciMLBase.LinearAlgSpec)
+        provider = entry.provider === nothing ? _default_provider_for_type(T) : entry.provider
+        solve_kwargs = entry.kwargs isa NamedTuple ? entry.kwargs : NamedTuple(entry.kwargs)
+        domains = isempty(entry.domains) ? (:linear,) : entry.domains
+        extra = (;
+            linear_alg = true,
+            dense = entry.dense,
+            sparse = entry.sparse,
+            iterative = entry.iterative,
+            spd_only = entry.spd_only,
+            rectangular = entry.rectangular,
+            gpu = entry.gpu,
+            distributed = entry.distributed,
+        )
+        return AlgorithmSpec(
+            id = entry.id,
+            name = entry.name,
+            factory = _wrap_linear_constructor(entry.constructor, T, entry.id, solve_kwargs),
+            families = entry.families,
+            provider = provider,
+            domains = domains,
+            coverage = entry.coverage,
+            roles = entry.roles,
+            tags = entry.tags,
+            applicable = _wrap_linear_applicable(entry.applicable),
+            solve_kwargs = solve_kwargs,
+            supports_dense = entry.dense,
+            supports_inplace = true,
+            supports_static = false,
+            supports_autodiff = false,
+            supports_mass_matrix = false,
+            supports_differential_vars_dense = false,
+            extra = extra,
+        )
+    end
+end
+
 const _COVERAGE_ORDER = Dict{Symbol, Int}(:core => 1, :recommended => 2, :comprehensive => 3)
 
 function _scimlbase_catalog_specs()

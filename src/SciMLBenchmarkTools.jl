@@ -1,6 +1,8 @@
 module SciMLBenchmarkTools
 
+using CommonSolve: init, solve, solve!
 using Dates: Dates, UTC, now
+using LinearAlgebra: LinearAlgebra, norm
 using Printf: @sprintf
 using RecipesBase: RecipesBase, @recipe, @series
 using SHA: sha256
@@ -28,6 +30,7 @@ include("plotrecipes.jl")
 include("autoplot.jl")
 include("catalog.jl")
 include("profiles.jl")
+include("linear_profiles.jl")
 include("report.jl")
 include("persistence.jl")
 include("analysis.jl")
@@ -40,7 +43,8 @@ export autoplot
 export AlgorithmSpec, AlgorithmCatalog, CandidateDisposition,
     default_catalog, catalog_specs, register_catalog_provider!,
     unregister_catalog_provider!
-export AbstractBenchmarkProfile, BenchmarkContext, benchmark_context,
+export AbstractBenchmarkProfile, DenseLinearSolve, SparseLinearSolve,
+    BenchmarkContext, benchmark_context,
     LaneSpec, PlotSpec, PlotPlan, BenchmarkPlan, benchmark_plan
 export BenchmarkFailure, BenchmarkReport, execute_plan, autobenchmark,
     plot_views, failure_table, exclusion_table, report_summary_markdown

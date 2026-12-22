@@ -3,7 +3,12 @@ const _REPORT_FORMAT_VERSION = 1
 function _sanitize_single_prob(p)
     p === nothing && return nothing
     if p isa NamedTuple
-        return haskey(p, :tspan) ? (; tspan = p.tspan) : (;)
+        haskey(p, :tspan) && return (; tspan = p.tspan)
+        haskey(p, :size) && return (; size = p.size)
+        return (;)
+    end
+    if isdefined(SciMLBase, :LinearProblem) && p isa SciMLBase.LinearProblem && p.A isa AbstractMatrix
+        return (; size = size(p.A))
     end
     return hasproperty(p, :tspan) ? (; tspan = getproperty(p, :tspan)) : nothing
 end
@@ -132,6 +137,29 @@ function _sanitize_wp_set(wps::WorkPrecisionSet)
         Symbol(wps.error_estimate),
         wps.numruns,
         Symbol.(collect(wps.active_error_estimates)),
+    )
+end
+
+function _sanitize_profile(profile::_LinearBenchmarkProfile)
+    return typeof(profile)(;
+        coverage = profile.coverage,
+        accuracies = profile.accuracies,
+        outputs = profile.outputs,
+        external = profile.external,
+        include_iterative = profile.include_iterative,
+        include_cache_reuse = profile.include_cache_reuse,
+        include_gpu = profile.include_gpu,
+        include_distributed = profile.include_distributed,
+        spd = profile.spd,
+        rectangular = profile.rectangular,
+        abstols = profile.abstols,
+        reltols = profile.reltols,
+        numruns = profile.numruns,
+        maxiters = profile.maxiters,
+        timeout = profile.timeout,
+        reference_ids = profile.reference_ids,
+        exclude = copy(profile.exclude),
+        extra_setups = Dict{Symbol, Any}[_sanitize_setup(s) for s in profile.extra_setups],
     )
 end
 

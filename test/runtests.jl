@@ -6,9 +6,20 @@ function activate_qa_env()
     return activate_group_env(joinpath(@__DIR__, "qa"); parent = [dirname(@__DIR__)])
 end
 
+function activate_linear_env()
+    return activate_group_env(joinpath(@__DIR__, "linear"); parent = [dirname(@__DIR__)])
+end
+
 if TEST_GROUP == "Core" || TEST_GROUP == "ALL"
     @time @testset "Core" begin
         include("core_tests.jl")
+    end
+end
+
+if TEST_GROUP == "Linear" || TEST_GROUP == "ALL"
+    activate_linear_env()
+    @time @testset "Linear" begin
+        include("linear/linear_autobenchmark_tests.jl")
     end
 end
 

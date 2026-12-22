@@ -16,10 +16,12 @@ _preset_algorithm_tags(alg) = Symbol[]
 
 const _FAMILY_TAGS = Set(
     [
-        :adams, :amf, :bdf, :esdirk, :exponential, :explicit_rk, :extrapolation, :firk,
-        :imex, :implicit_rk, :linear, :low_storage_rk, :multirate, :multistep,
-        :partitioned, :rk, :rkn, :rosenbrock, :sdc, :sdirk, :ssprk, :stabilized,
-        :stabilized_rk, :symplectic, :taylor,
+        :adams, :amf, :bdf, :cholesky, :distributed, :esdirk, :exponential, :explicit_rk,
+        :extrapolation, :firk, :gpu_offload, :imex, :implicit_rk, :krylov, :least_norm,
+        :least_squares, :linear, :low_storage_rk, :lu, :multirate, :multistep, :partitioned,
+        :polyalgorithm, :qr, :rk, :rkn, :rosenbrock, :sdc, :sdirk, :sparse_cholesky,
+        :sparse_lu, :sparse_qr, :ssprk, :stabilized, :stabilized_rk, :svd, :symmetric,
+        :symplectic, :taylor,
     ]
 )
 const _TRAIT_TAGS = Set(
@@ -28,15 +30,22 @@ const _TRAIT_TAGS = Set(
     ]
 )
 const _ROLE_TAGS = Set([:recommended, :reference])
-const _PROVIDER_TAGS = Set([:external])
-const _VARIANT_TAGS = Set(
+const _PROVIDER_TAGS = Set(
     [
-        :dae_residual, :dense, :dense_output, :dynamic, :endpoint,
-        :extrapolation_tuning, :mass_matrix, :matrix_free, :simd, :sparse,
-        :static, :timeseries, :tuning,
+        :cuda, :external, :hypre, :linearsolve, :metal, :mumps, :pardiso, :paru,
+        :petsc, :sparspak, :superlu_dist,
     ]
 )
-const _DOMAIN_TAGS = Set([:bv, :dae, :dde, :linear, :nlls, :nonstiff, :nonlinear, :ode, :optimization, :pde, :rode, :sde, :stiff])
+const _VARIANT_TAGS = Set(
+    [
+        :apple_accelerate, :blis, :cache_reuse, :dae_residual, :dense, :dense_output,
+        :direct, :dynamic, :endpoint, :extrapolation_tuning, :factorize, :gpu, :iterative,
+        :mass_matrix, :matrix_free, :mixed_precision, :mkl, :mpi, :offload, :pure_julia,
+        :rectangular, :recursive_factorization, :resolve, :simd, :sparse, :spd, :static,
+        :threaded, :timeseries, :tuning,
+    ]
+)
+const _DOMAIN_TAGS = Set([:bv, :dae, :dde, :linear, :linear_solver, :nlls, :nonstiff, :nonlinear, :ode, :optimization, :pde, :rode, :sde, :stiff])
 
 """
     tag_kind(tag::Symbol) -> Symbol
@@ -100,7 +109,9 @@ function auto_tags(alg::SciMLBase.AbstractSciMLAlgorithm)
     tags = Symbol[]
     order = :variable_order in presets ? nothing : _known_alg_order(alg)
     order === nothing || push!(tags, _order_tag(order))
-    push!(tags, SciMLBase.isadaptive(alg) ? :adaptive : :fixed_step)
+    if applicable(SciMLBase.isadaptive, alg)
+        push!(tags, SciMLBase.isadaptive(alg) ? :adaptive : :fixed_step)
+    end
     append!(tags, presets)
     return unique!(tags)
 end
@@ -259,11 +270,14 @@ function _build_lane_appxsol_for_wp(prob, ref)
     return ref
 end
 
+_default_wp_error_estimate(prob) =
+    (isdefined(SciMLBase, :LinearProblem) && prob isa SciMLBase.LinearProblem) ? :relres : :final
+
 function WorkPrecisionSet(
         prob,
         abstols, reltols, setups;
         print_names = false, names = nothing, appxsol = nothing,
-        error_estimate = :final, error_estimates = nothing,
+        error_estimate = _default_wp_error_estimate(prob), error_estimates = nothing,
         test_dt = nothing, timeout = nothing, kwargs...
     )
     N = length(setups)
