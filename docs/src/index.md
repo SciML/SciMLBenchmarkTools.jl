@@ -42,6 +42,10 @@ println(report_summary_markdown(report))
 See [Getting Started](@ref getting_started) for walkthroughs across linear, nonlinear,
 and optimization benchmarks.
 
+This package is part of the [SciML documentation](https://docs.sciml.ai/Overview/stable/),
+with released package docs published at
+[docs.sciml.ai/SciMLBenchmarkTools/stable/](https://docs.sciml.ai/SciMLBenchmarkTools/stable/).
+
 ## Architecture
 
 1. **Catalog ([`AlgorithmSpec`](@ref), [`AlgorithmCatalog`](@ref))**: discovers loaded

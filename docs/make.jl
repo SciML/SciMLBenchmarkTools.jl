@@ -23,6 +23,10 @@ makedocs(;
     clean = true,
     doctest = false,
     linkcheck = true,
+    linkcheck_ignore = [
+        # Populated on docs.sciml.ai once the first release tag is published.
+        r"^https://docs\.sciml\.ai/SciMLBenchmarkTools/stable/",
+    ],
     checkdocs = :exports,
     format = Documenter.HTML(;
         assets = ["assets/favicon.ico"],
