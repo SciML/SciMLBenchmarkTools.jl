@@ -693,7 +693,7 @@ function WorkPrecision(
     end
 
     return WorkPrecision(
-        prob, abstols, reltols, _dicts_to_structarray(errors),
+        prob, abstols, reltols, _dicts_to_structarray(errors, requested_errors),
         times, dts, stats, name, error_estimate, N,
         _combined_tags(alg, tags, auto_tags),
     )
