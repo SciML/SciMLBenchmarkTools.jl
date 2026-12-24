@@ -323,3 +323,91 @@ end
     ids_lin_iter = Set(ps.id for ps in SciMLBenchmarkTools._build_plot_plan([lane_lin_iter]).specs)
     @test ids_lin_iter == Set(["best_of_families", "family_lu"])
 end
+
+abstract type _MockSpecSuper end
+struct _MockSpecSub <: _MockSpecSuper end
+_mock_extract_probe(::Type{_MockSpecSub}) = :exact
+_mock_extract_probe(::Type{<:_MockSpecSuper}) = :sub
+_mock_extract_probe(::_MockSpecSub) = :instance
+_mock_extract_probe(::Type{Any}) = :any
+_mock_extract_probe(::Type{Union{Int, Float64}}) = :union
+
+@testset "_extract_spec_type" begin
+    extracted = Any[SciMLBenchmarkTools._extract_spec_type(m) for m in methods(_mock_extract_probe)]
+    @test _MockSpecSub in extracted
+    @test _MockSpecSuper in extracted
+    @test count(x -> x === nothing, extracted) == 3
+end
+
+@testset "empty and all-empty error dicts" begin
+    default_ks = (:L2, :L∞, :final, :l2, :l∞)
+
+    sa_empty_typed = SciMLBenchmarkTools._dicts_to_structarray(
+        [Dict{Symbol, Float64}(), Dict{Symbol, Float64}()]
+    )
+    @test length(sa_empty_typed) == 2
+    @test propertynames(sa_empty_typed) == default_ks
+    for k in default_ks
+        @test all(isnan, getproperty(sa_empty_typed, k))
+    end
+
+    sa_empty_untyped = SciMLBenchmarkTools._dicts_to_structarray([Dict(), Dict()])
+    @test length(sa_empty_untyped) == 2
+    @test propertynames(sa_empty_untyped) == default_ks
+    for k in default_ks
+        @test all(isnan, getproperty(sa_empty_untyped, k))
+    end
+
+    sa_empty_int = SciMLBenchmarkTools._dicts_to_structarray(
+        [Dict{Symbol, Int}(), Dict{Symbol, Int}()], (:final,)
+    )
+    @test length(sa_empty_int) == 2
+    @test propertynames(sa_empty_int) == (:final,)
+    @test eltype(sa_empty_int.final) == Float64
+    @test all(isnan, sa_empty_int.final)
+
+    sa_custom = SciMLBenchmarkTools._dicts_to_structarray(
+        [Dict(), Dict(), Dict()], [:weak_final, :l2]
+    )
+    @test length(sa_custom) == 3
+    @test propertynames(sa_custom) == (:l2, :weak_final)
+    @test all(isnan, sa_custom.l2)
+    @test all(isnan, sa_custom.weak_final)
+
+    sa_empty_default = SciMLBenchmarkTools._dicts_to_structarray([Dict(), Dict()], ())
+    @test length(sa_empty_default) == 2
+    @test propertynames(sa_empty_default) == default_ks
+
+    sa_no_dicts = SciMLBenchmarkTools._dicts_to_structarray(Dict{Symbol, Float64}[], (:final,))
+    @test isempty(sa_no_dicts)
+    @test propertynames(sa_no_dicts) == (:final,)
+    @test eltype(sa_no_dicts.final) == Float64
+
+    sa_no_dicts_default = SciMLBenchmarkTools._dicts_to_structarray(Dict{Symbol, Float64}[])
+    @test isempty(sa_no_dicts_default)
+    @test propertynames(sa_no_dicts_default) == default_ks
+
+    sa_mixed = SciMLBenchmarkTools._dicts_to_structarray(
+        [Dict{Symbol, Float64}(), Dict(:final => 0.5, :l2 => 0.25)], (:weak_final,)
+    )
+    @test length(sa_mixed) == 2
+    @test propertynames(sa_mixed) == (:final, :l2)
+    @test isnan(sa_mixed.final[1]) && sa_mixed.final[2] == 0.5
+    @test isnan(sa_mixed.l2[1]) && sa_mixed.l2[2] == 0.25
+
+    sa_nonempty_int = SciMLBenchmarkTools._dicts_to_structarray(
+        [Dict(:final => 1), Dict(:final => 2)]
+    )
+    @test propertynames(sa_nonempty_int) == (:final,)
+    @test eltype(sa_nonempty_int.final) == Int
+    @test sa_nonempty_int.final == [1, 2]
+
+    wp = WorkPrecision(
+        nothing, [1.0e-3, 1.0e-4], [1.0e-3, 1.0e-4],
+        SciMLBenchmarkTools._dicts_to_structarray([Dict(), Dict()], (:final,)),
+        [NaN, NaN], zeros(2), nothing, "failed", :final, 2
+    )
+    @test propertynames(wp.errors) == (:final,)
+    @test all(isnan, wp.errors.final)
+    @test wp_area(wp) == Inf
+end
