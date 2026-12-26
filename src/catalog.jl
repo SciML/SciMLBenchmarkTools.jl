@@ -531,10 +531,6 @@ function _scimlbase_catalog_specs()
     return specs
 end
 
-function _external_catalog_specs(env::Module)
-    return AlgorithmSpec[]
-end
-
 """
     default_catalog(; env::Module = Main) -> AlgorithmCatalog
 
@@ -546,11 +542,6 @@ function default_catalog(; env::Module = Main)
     seen_ids = Set(s.id for s in specs)
     providers = lock(_CATALOG_LOCK) do
         return copy(_CATALOG_PROVIDERS)
-    end
-    for s in _external_catalog_specs(env)
-        s.id in seen_ids && continue
-        push!(seen_ids, s.id)
-        push!(specs, s)
     end
     for k in sort!(collect(keys(providers)))
         for s in providers[k](env)
