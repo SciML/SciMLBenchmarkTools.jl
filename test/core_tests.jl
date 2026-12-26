@@ -411,3 +411,43 @@ end
     @test all(isnan, wp.errors.final)
     @test wp_area(wp) == Inf
 end
+
+@testset "linsolve_variant and preconditioned tags and plot filtering" begin
+    @test tag_kind(:linsolve_variant) === :variant
+    @test tag_kind(:preconditioned) === :variant
+
+    tols = [1.0e-4, 1.0e-6]
+    errs = StructArray([(final = 1.0e-4,), (final = 1.0e-6,)])
+    wp_anchor = WorkPrecision(
+        nothing, tols, tols, errs, [1.0, 2.0], nothing, nothing,
+        "FBDF", :final, 2, [:bdf, :ordinarydiffeq, :reference],
+    )
+    wp_variant = WorkPrecision(
+        nothing, tols, tols, errs, [0.1, 0.2], nothing, nothing,
+        "FBDF (GMRES + iLU)", :final, 2, [:bdf, :ordinarydiffeq, :linsolve_variant, :preconditioned],
+    )
+    wp_ext = WorkPrecision(
+        nothing, tols, tols, errs, [0.8, 1.6], nothing, nothing,
+        "CVODE_BDF", :final, 2, [:bdf, :sundials, :external],
+    )
+    wp_ext_var = WorkPrecision(
+        nothing, tols, tols, errs, [0.5, 1.0], nothing, nothing,
+        "CVODE_BDF (KLU)", :final, 2, [:bdf, :sundials, :external, :linsolve_variant],
+    )
+    synth_set = WorkPrecisionSet(
+        [wp_anchor, wp_variant, wp_ext, wp_ext_var], 4, tols, tols, nothing,
+        [Dict{Symbol, Any}() for _ in 1:4],
+        ["FBDF", "FBDF (GMRES + iLU)", "CVODE_BDF", "CVODE_BDF (KLU)"],
+        :final, 1, [:final],
+    )
+    spec_fam = PlotSpec("endpoint_family_bdf", "BDF", :endpoint, :family, :final, :bdf, [:bdf], [:reference], 1)
+    spec_ext = PlotSpec("endpoint_external", "Ext", :endpoint, :tags, :final, nothing, [:external], [:reference], 1)
+    spec_lv = PlotSpec("endpoint_linsolves_final", "LS", :endpoint, :tags, :final, nothing, [:linsolve_variant], [:reference], 1)
+    spec_bof = PlotSpec("endpoint_bof", "BOF", :endpoint, :best_of_families_pareto, :final, nothing, nothing, nothing, 1)
+    @test SciMLBenchmarkTools._execute_plot_spec(synth_set, spec_fam).names == ["FBDF", "CVODE_BDF"]
+    @test "FBDF (GMRES + iLU)" ∉ SciMLBenchmarkTools._execute_plot_spec(synth_set, spec_fam).names
+    @test "CVODE_BDF (KLU)" ∉ SciMLBenchmarkTools._execute_plot_spec(synth_set, spec_ext).names
+    @test Set(SciMLBenchmarkTools._execute_plot_spec(synth_set, spec_lv).names) ==
+        Set(["FBDF", "FBDF (GMRES + iLU)", "CVODE_BDF (KLU)"])
+    @test SciMLBenchmarkTools._execute_plot_spec(synth_set, spec_bof).names == ["FBDF (GMRES + iLU)"]
+end

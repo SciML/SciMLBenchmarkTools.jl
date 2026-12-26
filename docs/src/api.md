@@ -84,3 +84,12 @@ SciMLBenchmarkTools.summarize_reports
 SciMLBenchmarkTools.ReportDiff
 SciMLBenchmarkTools.diff_reports
 ```
+
+## Extension Hooks
+
+```@docs
+SciMLBenchmarkTools._profile_domain
+SciMLBenchmarkTools._execute_lane
+SciMLBenchmarkTools._sanitize_profile
+SciMLBenchmarkTools._collect_extra_metadata
+```
