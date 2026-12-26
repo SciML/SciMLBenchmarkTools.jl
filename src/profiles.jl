@@ -29,6 +29,12 @@ Supertype for declarative cross-domain benchmark profiles.
 """
 abstract type AbstractBenchmarkProfile end
 
+"""
+    _profile_domain(profile::AbstractBenchmarkProfile) -> Symbol
+
+Extension hook returning the domain symbol used for catalog filtering and
+[`BenchmarkContext`](@ref) metadata. Defaults to `:generic`.
+"""
 _profile_domain(::AbstractBenchmarkProfile) = :generic
 function _detect_providers(env::Module)
     providers = Symbol[]
@@ -192,6 +198,12 @@ end
 Fully expanded, inspectable benchmark execution plan produced by [`benchmark_plan`](@ref).
 Inspect `plan` (or `show(plan)`) before running [`execute_plan`](@ref) to review all
 lanes, included/skipped configurations, budgets, and plot views.
+
+The `fingerprint` field is a SHA-256 digest covering the problem name, profile metadata
+(including the shape and values of `expected_value` on SDE profiles), problem context
+(`state_dim`, `isinplace`, `has_static_variant`), execution `budget` (`numruns`, `maxiters`,
+`timeout`), lane names, tolerances and error estimates, and each setup's ID, name, and tags.
+Algorithm objects and solver keyword values are omitted.
 """
 struct BenchmarkPlan
     problem_name::String

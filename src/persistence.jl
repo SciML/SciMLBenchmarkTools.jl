@@ -254,6 +254,12 @@ function _sanitize_profile(profile::IntervalNonlinear)
     )
 end
 
+"""
+    _sanitize_profile(profile::AbstractBenchmarkProfile) -> AbstractBenchmarkProfile
+
+Extension hook returning a serialization-safe copy of `profile` for [`save_report`](@ref).
+Defaults to returning `profile` unchanged.
+"""
 _sanitize_profile(profile::AbstractBenchmarkProfile) = profile
 
 function _sanitize_lane(lane::LaneSpec)

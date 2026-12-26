@@ -54,9 +54,10 @@ const _VARIANT_TAGS = Set(
     [
         :apple_accelerate, :blis, :bounded, :bounds, :cache_reuse, :constrained,
         :dae_residual, :dense, :dense_output, :direct, :dynamic, :endpoint,
-        :extrapolation_tuning, :factorize, :gpu, :iterative, :mass_matrix,
-        :matrix_free, :mixed_precision, :mkl, :mpi, :objective, :objective_gap,
-        :offload, :pure_julia, :rectangular, :recursive_factorization, :resolve, :simd,
+        :extrapolation_tuning, :factorize, :gpu, :iterative, :linsolve_variant,
+        :mass_matrix, :matrix_free, :mixed_precision, :mkl, :mpi, :objective,
+        :objective_gap, :offload, :preconditioned, :pure_julia, :rectangular,
+        :recursive_factorization, :resolve, :simd,
         :sparse, :sparse_jac, :spd, :static, :stratonovich, :threaded, :timeseries,
         :tuning, :unconstrained, :weak,
     ]

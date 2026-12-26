@@ -55,4 +55,8 @@ export BenchmarkFailure, BenchmarkReport, execute_plan, autobenchmark,
 export save_report, load_report, report_table, pareto_frontier, pareto_summary,
     rank_methods, summarize_reports, ReportDiff, diff_reports
 
+@static if VERSION >= v"1.11"
+    eval(Expr(:public, :_profile_domain, :_execute_lane, :_sanitize_profile, :_collect_extra_metadata))
+end
+
 end # module
