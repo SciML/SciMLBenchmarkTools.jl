@@ -221,6 +221,50 @@ end
     @test !occursin("| EmptyAlg | 0/5 |", md)
 end
 
+@testset "report_summary_markdown below-floor measurements" begin
+    abstols = [1.0e-8, 1.0e-7, 1.0e-6, 1.0e-5, 1.0e-4, 1.0e-3]
+    reltols = 10 .* abstols
+    errs = StructArray(
+        (
+            final = [1.0e-6, 1.0e-5, 1.0e-4, 1.0e-7, NaN, 1.0e-8],
+            l2 = [1.0e-6, 1.0e-5, 1.0e-4, 1.0e-7, 1.0e-9, 1.0e-8],
+        )
+    )
+    times = [0.001, 0.02, 0.01, NaN, 0.004, 0.0]
+    wp = WorkPrecision(nothing, abstols, reltols, errs, times, nothing, nothing, "FloorAlg", :final, 6, [:ode])
+    setups = [Dict{Symbol, Any}(:alg => :floor_alg)]
+    wp_set = WorkPrecisionSet([wp], 1, abstols, reltols, nothing, setups, ["FloorAlg"], :final, nothing, [:final, :l2])
+    lane = LaneSpec(:endpoint, setups, [:floor_alg], abstols, reltols, [:final, :l2], :final, NamedTuple(), nothing)
+    ctx = BenchmarkContext(:ode, 2, false, false, false, false, false, :none, :none, false, :dense, :cpu, false, :standard, Symbol[])
+    plan = BenchmarkPlan("floor-check", nothing, MockProfile(), ctx, [lane], CandidateDisposition[], CandidateDisposition[], PlotPlan(PlotSpec[]), (; numruns = 2), "fp-floor")
+    failures = SciMLBenchmarkTools._collect_lane_failures!(BenchmarkFailure[], lane, wp_set)
+    rep = BenchmarkReport(plan, Dict(:endpoint => wp_set), [:endpoint], failures, CandidateDisposition[], Dict{Symbol, Any}(), "fp-floor")
+
+    md = report_summary_markdown(rep; error_floor = 1.0e-5)
+    @test occursin("| FloorAlg | 2/6 | 1e-05 | 0.01 | ode |", md)
+    @test occursin(
+        """
+        ## Measurements Below the Error Floor
+
+        | Lane | Algorithm | abstol | reltol | Error | Time (s) | Reason |
+        |:--|:--|--:|--:|--:|--:|:--|
+        | endpoint | FloorAlg | 1e-08 | 1e-07 | 1e-06 | 0.001 | Below error floor (1.0e-5) |
+
+        ## Failures and Timeouts
+        """, md
+    )
+    @test length(failures) == 2
+    @test occursin(failure_table(rep), md)
+
+    md_no_floor = report_summary_markdown(rep)
+    @test occursin("| FloorAlg | 3/6 | 1e-06 | 0.001 | ode |", md_no_floor)
+    @test !occursin("## Measurements Below the Error Floor", md_no_floor)
+    @test report_summary_markdown(rep; error_floor = 1.0e-6) == md_no_floor
+
+    wp_set.error_estimate = :l2
+    @test report_summary_markdown(rep; error_floor = 1.0e-5) == replace(md, "`:final`" => "`:l2`")
+end
+
 @testset "failure_table detail sanitization" begin
     lane = LaneSpec(:endpoint, Dict{Symbol, Any}[], Symbol[], [1.0e-4], [1.0e-4], [:final], :final, NamedTuple(), nothing)
     ctx = BenchmarkContext(:generic, 2, false, false, false, false, false, :none, :none, false, :dense, :cpu, false, :standard, Symbol[])

@@ -470,10 +470,12 @@ end
     report_summary_markdown(report::BenchmarkReport; error_floor = 0.0) -> String
 
 Render a concise Markdown overview of `report`, including lane tables, failures, and
-skipped candidates.
+skipped candidates. Measurements excluded from the lane tables by `error_floor`
+are listed separately.
 """
 function report_summary_markdown(report::BenchmarkReport; error_floor::Real = 0.0)
     io = IOBuffer()
+    below_floor = IOBuffer()
     println(io, "# Benchmark Report: ", report.plan.problem_name)
     println(io)
     for lname in report.lane_order
@@ -484,7 +486,28 @@ function report_summary_markdown(report::BenchmarkReport; error_floor::Real = 0.
         println(io, "|:--|:--|--:|--:|:--|")
         for wp in wp_set.wps
             errs = getproperty(wp.errors, wp_set.error_estimate)
-            usable = findall(i -> isfinite(errs[i]) && errs[i] >= error_floor && isfinite(wp.times[i]) && wp.times[i] > 0, eachindex(wp.times))
+            indices = eachindex(wp.times)
+            usable = eltype(indices)[]
+            for i in indices
+                err, t = errs[i], wp.times[i]
+                isfinite(err) && isfinite(t) && t > 0 || continue
+                if err >= error_floor
+                    push!(usable, i)
+                elseif 0 <= err < error_floor
+                    # The failure table uses the series' default error metric.
+                    if wp.error_estimate !== wp_set.error_estimate
+                        isfinite(getproperty(wp.errors, wp.error_estimate)[i]) || continue
+                    end
+                    abstol = i <= length(wp.abstols) ? wp.abstols[i] : NaN
+                    reltol = i <= length(wp.reltols) ? wp.reltols[i] : NaN
+                    println(
+                        below_floor, "| ", lname, " | ", _sanitize_markdown_cell(wp.name), " | ",
+                        @sprintf("%.3g", abstol), " | ", @sprintf("%.3g", reltol), " | ",
+                        @sprintf("%.3g", err), " | ", @sprintf("%.3g", t),
+                        " | Below error floor (", error_floor, ") |",
+                    )
+                end
+            end
             if isempty(usable)
                 println(io, "| ", wp.name, " | 0/", length(wp.times), " | — | — | ", join(wp.tags, ", "), " |")
             else
@@ -499,6 +522,13 @@ function report_summary_markdown(report::BenchmarkReport; error_floor::Real = 0.
             end
         end
         println(io)
+    end
+    if position(below_floor) > 0
+        println(io, "## Measurements Below the Error Floor")
+        println(io)
+        println(io, "| Lane | Algorithm | abstol | reltol | Error | Time (s) | Reason |")
+        println(io, "|:--|:--|--:|--:|--:|--:|:--|")
+        println(io, String(take!(below_floor)))
     end
     println(io, "## Failures and Timeouts")
     println(io)
