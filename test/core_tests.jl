@@ -94,6 +94,9 @@ end
     @test rep.lane_order == [:strong]
     @test only(rep.strong.wps).name == "Hook"
 
+    @test !SciMLBenchmarkTools._needs_timeseries([:final])
+    @test SciMLBenchmarkTools._needs_timeseries([:final, :l2])
+    @test SciMLBenchmarkTools._needs_timeseries([:L2])
     @test SciMLBenchmarkTools._needs_dense([:L2])
     @test !SciMLBenchmarkTools._needs_dense([:final, :l2])
     @test tag_kind(:sri) === :family
