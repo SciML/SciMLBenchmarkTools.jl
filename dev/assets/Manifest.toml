@@ -669,7 +669,7 @@ version = "3.63.10"
 deps = ["CommonSolve", "Dates", "LinearAlgebra", "Printf", "RecipesBase", "SHA", "SciMLBase", "Serialization", "Statistics", "StructArrays"]
 path = "/home/runner/_work/SciMLBenchmarkTools.jl/SciMLBenchmarkTools.jl"
 uuid = "b3e5b1b7-25c3-43e1-aa53-a808f58c84c6"
-version = "1.3.0"
+version = "1.3.1"
 
 [[deps.SciMLLogging]]
 deps = ["Logging", "LoggingExtras", "PrecompileTools", "Preferences"]
