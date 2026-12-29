@@ -306,6 +306,8 @@ nonlinear problems, supported norms are `:l2`, `:l∞`, and `:linf`. Each one is
 """
 available_errors(wp_set::WorkPrecisionSet) = wp_set.active_error_estimates
 
+# DiffEqDevTools imports both predicates to select the solution data it must save.
+_needs_timeseries(error_estimates) = any(e -> e ∈ TIMESERIES_ERRORS, error_estimates)
 _needs_dense(error_estimates) = any(e -> e ∈ DENSE_ERRORS, error_estimates)
 
 
