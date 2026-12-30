@@ -1,3 +1,8 @@
+const _ParetoCandidate{E} = NamedTuple{
+    (:algorithm_name, :index, :abstol, :reltol, :error, :time, :tags),
+    Tuple{String, Int, Float64, Float64, E, Float64, Vector{Symbol}},
+}
+
 """
     pareto_frontier(wp_set::WorkPrecisionSet; error_estimate = nothing, rtol = 0.05)
 
@@ -16,10 +21,7 @@ function pareto_frontier(
     rtol >= 0 || throw(ArgumentError("rtol must be non-negative, got $rtol"))
     metric = something(error_estimate, Symbol(wp_set.error_estimate))
 
-    raw = NamedTuple{
-        (:algorithm_name, :index, :abstol, :reltol, :error, :time, :tags),
-        Tuple{String, Int, Float64, Float64, Float64, Float64, Vector{Symbol}},
-    }[]
+    raw = _ParetoCandidate{Float64}[]
 
     for (idx, wp) in enumerate(wp_set.wps)
         metric in propertynames(wp.errors) || throw(
@@ -33,8 +35,10 @@ function pareto_frontier(
         for j in 1:n
             e = Float64(errs[j])
             t = Float64(wp.times[j])
-            (isnan(e) || isnan(t) || !isfinite(e) || !isfinite(t) || e < 0 || t <= 0) &&
-                continue
+            (!isfinite(e) || !isfinite(t) || e < zero(e) || t <= 0) && continue
+            if isempty(raw) && !(e isa Float64)
+                raw = _ParetoCandidate{typeof(e)}[]
+            end
             push!(
                 raw,
                 (
@@ -70,7 +74,7 @@ function pareto_frontier(
     strict_pts = [raw[i] for i in eachindex(raw) if strict_flags[i]]
     out = NamedTuple{
         (:algorithm_name, :index, :abstol, :reltol, :error, :time, :is_strict_pareto, :tags),
-        Tuple{String, Int, Float64, Float64, Float64, Float64, Bool, Vector{Symbol}},
+        Tuple{String, Int, Float64, Float64, fieldtype(eltype(raw), :error), Float64, Bool, Vector{Symbol}},
     }[]
 
     for i in eachindex(raw)
