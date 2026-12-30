@@ -1,4 +1,5 @@
 using SciMLBenchmarkTools, StructArrays, Plots, Test
+using Unitful: @u_str
 
 ENV["GKSwstype"] = "100"
 
@@ -67,6 +68,18 @@ end
     @test plot(wp_set) !== nothing
 
     @test occursin("without executing any solves", string(@doc SciMLBenchmarkTools.benchmark_plan))
+end
+
+@testset "Pareto frontier accepts dimensional errors" begin
+    tols = [0.01, 0.001, 0.0001]
+    errors = StructArray((; weak_final = [0.25f0u"m", 0.125f0u"m", NaN32 * u"m"]))
+    wp = WorkPrecision(nothing, tols, tols, errors, [1.0, 2.0, NaN], nothing, nothing, "EM", :weak_final, 3)
+    wp_set = WorkPrecisionSet(
+        [wp], 1, tols, tols, nothing, [Dict(:alg => :EM)], ["EM"], :weak_final, 4, [:weak_final]
+    )
+    frontier = pareto_frontier(wp_set)
+    @test [point.error for point in frontier] == [0.125u"m", 0.25u"m"]
+    @test [point.time for point in frontier] == [2.0, 1.0]
 end
 
 struct HookProfile <: AbstractBenchmarkProfile end
